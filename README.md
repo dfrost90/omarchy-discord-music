@@ -1,6 +1,6 @@
 # Discord Music
 
-![Discord Music: the bar icon and the "Listening to Music" status it creates](preview.png)
+![Discord Music: the bar icon and the "Listening to Music" status it creates (example song)](preview.png)
 
 An Omarchy bar widget that shows the song you're playing as your Discord status
 ("Listening to …", with title, artist and a progress bar). Works with any
