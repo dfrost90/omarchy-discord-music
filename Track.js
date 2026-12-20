@@ -1,7 +1,7 @@
 .pragma library
 
-var BROWSER = /\b(firefox|chromium|chrome|brave|edge|vivaldi|opera|helium|librewolf|floorp|waterfox|zen|epiphany|qutebrowser|falkon|thorium)\b|browser/
-var VIDEO_PLAYER = /\b(mpv|vlc|celluloid|totem|videos|haruna|smplayer|mplayer|kodi|plex|jellyfin|clapper|showtime|dragon)\b/
+var MUSIC_APP = /\b(spotify|spotify[-_]player|ncspot|rhythmbox|strawberry|elisa|lollypop|amberol|tauon|clementine|quod ?libet|quodlibet|audacious|deadbeef|cmus|music player daemon|mpd|musikcube|kew|termusic|cider|tidal-hi-fi|feishin|sonixd|supersonic|sublime music|gapless|g4music|harmonoid|museeks|nuclear|plexamp|euphonica|youtube music|pear desktop)\b/
+var AUDIO_FILE = /^file:\/\/.*\.(?:mp3|flac|ogg|oga|opus|m4a|aac|wav|wv|ape|alac|aiff?|dsf|mka)$/i
 var VIDEO_FILE = /^file:\/\/.*\.(?:mp4|m4v|mkv|webm|avi|mov|wmv|flv|mpe?g|ts|m2ts|3gp|ogv)$/i
 var MUSIC_SITE = /^https:\/\/(?:[a-z0-9-]+\.)*(?:music\.youtube\.com|open\.spotify\.com|soundcloud\.com|music\.apple\.com|tidal\.com|deezer\.com|bandcamp\.com|music\.amazon\.[a-z.]+|pandora\.com|music\.yandex\.[a-z]+|qobuz\.com)(?:[/?#:]|$)/
 
@@ -10,18 +10,16 @@ function pageUrl(player) {
   return String(meta["xesam:url"] || "")
 }
 
-// Default rule for what counts as music, so videos aren't shared unasked:
-// browsers only on music sites (or, when the browser gives no page address,
-// media that has an album, as music sites set and video pages don't); known
-// video players and local video files never (Omaview plays both kinds);
-// other apps are treated as music players.
+// Default rule: share only playback that is clearly music, so nothing else
+// reaches the user's profile unasked. Music is a music site's page, a local
+// audio file, or a known music app (unless it reports a video file).
+// Everything else (other browser tabs, browsers that give no page address,
+// video players, unknown apps) is skipped; the `players` setting opts it in.
 function isMusic(player) {
+  var url = pageUrl(player)
+  if (MUSIC_SITE.test(url) || AUDIO_FILE.test(url)) return true
   var name = (String(player.identity || "") + " " + String(player.desktopEntry || "")).toLowerCase()
-  if (BROWSER.test(name)) {
-    var url = pageUrl(player)
-    return url ? MUSIC_SITE.test(url) : String(player.trackAlbum || "") !== ""
-  }
-  return !VIDEO_PLAYER.test(name) && !VIDEO_FILE.test(pageUrl(player))
+  return MUSIC_APP.test(name) && !VIDEO_FILE.test(url)
 }
 
 // Player whose song we share: the first playing one that isn't in `ignored`.

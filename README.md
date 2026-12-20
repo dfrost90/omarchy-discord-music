@@ -36,18 +36,25 @@ Then:
 
 ## What gets shared
 
-By default only music, so videos you watch aren't announced:
+By default only playback that is clearly music, so nothing else reaches your
+profile unasked:
 
-- **Browsers** (Firefox, Chromium, Chrome, Brave and others, including Omarchy
-  web apps): only music sites, such as YouTube Music, Spotify, SoundCloud,
-  Apple Music, Tidal, Deezer and Bandcamp. Regular YouTube and other tabs are
-  not shared. When a browser doesn't report the page address, media counts as
-  music only if it has an album, which music sites set and video pages don't.
-- **Video players** (mpv, VLC, Celluloid, Videos, Haruna and similar): never.
-- **Other apps** (Spotify desktop, Omaview, Rhythmbox, Strawberry, Elisa and so
-  on): shared, except local video files (`.mp4`, `.mkv`, `.webm` and similar).
+- **Music sites** in any browser or web app: YouTube Music, Spotify, SoundCloud,
+  Apple Music, Tidal, Deezer, Bandcamp, Amazon Music, Pandora, Qobuz and Yandex
+  Music. Regular YouTube and other tabs are not shared.
+- **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
+  including Omaview and mpv.
+- **Music apps**: Spotify, Rhythmbox, Strawberry, Elisa, Lollypop, Amberol,
+  Audacious, cmus, MPD, ncspot, Cider, Feishin, Supersonic and similar.
 
-The `players` and `ignore` settings override this.
+Everything else is skipped: other browser tabs, browsers that don't report the
+page address (some Chromium-based web apps), video players, local video files,
+and apps not on the list. To share one of those, name it in `players`, for
+example:
+
+```bash
+omarchy bar set io.github.dfrost90.discord-music players '["Chromium"]' --json
+```
 
 ## Settings
 
@@ -56,9 +63,15 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `sharing` | `false` | Same as clicking the icon. |
-| `players` | `[]` | Share exactly these players instead of the music rule above, e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities. |
+| `players` | `[]` | Share exactly these players instead of the music rule above, e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities (see below). |
 | `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players`. |
 | `applicationId` | built in | Use your own Discord application instead. |
+
+To list the identities of the players running now:
+
+```bash
+busctl --user list | grep -o 'org\.mpris\.MediaPlayer2\S*' | xargs -I{} busctl --user get-property {} /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2 Identity
+```
 
 ### Spotify
 
