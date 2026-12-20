@@ -1,7 +1,7 @@
 {
-  "tooltip.song": "Sharing to Discord: %1 · click to stop",
-  "tooltip.idle": "Sharing music to Discord when something plays · click to stop",
-  "tooltip.waiting": "Waiting for Discord to open · click to stop sharing",
-  "tooltip.off": "Not sharing music to Discord · click to share",
-  "tooltip.noApp": "Discord application ID missing · see the plugin README"
+  "tooltip.song": "%1",
+  "tooltip.idle": "Nothing playing",
+  "tooltip.waiting": "Waiting for Discord",
+  "tooltip.off": "Sharing off",
+  "tooltip.noApp": "Discord application ID missing"
 }
