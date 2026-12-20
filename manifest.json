@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.dfrost90.discord-music",
+  "name": "Discord Music Status",
+  "version": "0.1.0",
+  "author": "dfrost",
+  "license": "MIT",
+  "description": "Shows the song you're playing as your Discord status. No extra software needed.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Discord Music",
+    "description": "Share the playing song to your Discord status. Click to turn sharing on or off.",
+    "category": "Media",
+    "defaultSection": "centerBegin",
+    "allowMultiple": false
+  },
+  "homepage": "https://github.com/dfrost90/omarchy-discord-music"
+}
