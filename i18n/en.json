@@ -3,5 +3,6 @@
   "tooltip.idle": "Nothing playing",
   "tooltip.waiting": "Waiting for Discord",
   "tooltip.off": "Sharing off",
+  "tooltip.firstRun": "Click to share your music on Discord",
   "tooltip.noApp": "Discord application ID missing"
 }

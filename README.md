@@ -3,13 +3,14 @@
 ![Discord Music: the bar icon and the "Listening to Music" status it creates (example song)](preview.png)
 
 An Omarchy bar widget that shows the song you're playing as your Discord status
-("Listening to …", with title, artist and a progress bar). Works with any
-player that shows up in Omarchy's media controls: YouTube Music or Spotify in a
-browser, Spotify desktop, VLC, mpv (with the `mpv-mpris` add-on) and so on.
+("Listening to …", with title, artist, cover and a progress bar). Discord has no
+built-in YouTube Music status; this adds one, and works the same for Spotify,
+SoundCloud and other music apps and sites.
 
 No extra software: it uses the shell's built-in media data and a small helper
 written against Python's standard library, which every Omarchy install has.
-It installs no packages and runs no system service. No sudo or pkexec is required.
+It installs no packages, runs no system service and makes no network requests.
+No sudo or pkexec is required.
 
 ## Install
 
@@ -17,16 +18,36 @@ It installs no packages and runs no system service. No sudo or pkexec is require
 omarchy plugin add https://github.com/dfrost90/omarchy-discord-music.git --enable
 ```
 
-Then, in Discord: **User Settings → Activity Privacy → Share my activity** must be on.
+Then:
+
+1. **Click the Discord icon** in the bar to start sharing. Nothing is shared
+   until you do.
+2. In Discord, **User Settings → Activity Privacy → Share my activity** must be on.
 
 ## Use
 
-- **Click the icon** to stop or resume sharing. The choice is remembered as
-  this widget's `sharing` option in `~/.config/omarchy/shell.json` (the same
-  thing `omarchy bar set` writes). The plugin changes no other configuration.
+- **Click the icon** to start or stop sharing. The choice is remembered as this
+  widget's `sharing` option in `~/.config/omarchy/shell.json` (the same thing
+  `omarchy bar set` writes). The plugin changes no other configuration.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
-- The status shows only while something is playing and clears when you pause.
+- The status shows only while something is playing and clears when you pause or
+  stop sharing.
+
+## What gets shared
+
+By default only music, so videos you watch aren't announced:
+
+- **Browsers** (Firefox, Chromium, Chrome, Brave and others, including Omarchy
+  web apps): only music sites, such as YouTube Music, Spotify, SoundCloud,
+  Apple Music, Tidal, Deezer and Bandcamp. Regular YouTube and other tabs are
+  not shared. When a browser doesn't report the page address, media counts as
+  music only if it has an album, which music sites set and video pages don't.
+- **Video players** (mpv, VLC, Celluloid, Videos, Haruna and similar): never.
+- **Other apps** (Spotify desktop, Omaview, Rhythmbox, Strawberry, Elisa and so
+  on): shared, except local video files (`.mp4`, `.mkv`, `.webm` and similar).
+
+The `players` and `ignore` settings override this.
 
 ## Settings
 
@@ -34,23 +55,15 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `players` | `[]` (any) | Only share these players, e.g. `'["Mozilla firefox"]'`. Names are the players' MPRIS identities, such as `Mozilla firefox`, `Spotify` or `mpv`. |
+| `sharing` | `false` | Same as clicking the icon. |
+| `players` | `[]` | Share exactly these players instead of the music rule above, e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities. |
 | `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players`. |
-| `covers` | `false` | Look up album covers online (see Privacy). |
-| `sharing` | `true` | Same as clicking the icon. |
 | `applicationId` | built in | Use your own Discord application instead. |
-
-Example, share only Firefox:
-
-```bash
-omarchy bar set io.github.dfrost90.discord-music players '["Mozilla firefox"]' --json
-```
 
 ### Spotify
 
-Spotify works like any other player. If you also connected Spotify in Discord
-(Settings → Connections), Discord shows its own Spotify card, so ignore Spotify
-here to avoid a second one:
+If you also connected Spotify in Discord (Settings → Connections), Discord
+shows its own Spotify card, so ignore Spotify here to avoid a second one:
 
 ```bash
 omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
@@ -58,19 +71,22 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 
 ## Privacy
 
-- By default **any** player that is playing is shared, including videos in a
-  browser tab. Use `players` to limit it.
-- Data goes only to the Discord app running on your computer, over its local
-  socket, and from there to Discord as your status.
-- Covers: when a player gives an online cover, or the song is playing on
-  YouTube or YouTube Music, Discord loads that image itself (for YouTube, the
-  video thumbnail at `i.ytimg.com`). The plugin makes no request of its own.
-- With `covers` on, the artist and title of songs without a cover are sent to
-  Apple's iTunes Search API (`itunes.apple.com`) to find one. Off by default.
+- Nothing is shared until you click the icon, and by default only music (see
+  above).
+- The song's title, artist, album, cover address and position go only to the
+  Discord app on your computer, which shows them on your profile.
+- The helper connects only to Discord's socket in your private runtime
+  directory (`$XDG_RUNTIME_DIR`), and only after checking that the socket and
+  the program behind it belong to your own account.
+- Covers: when a player gives an online cover, or the song is on YouTube Music,
+  Discord loads the image itself (for YouTube, the thumbnail at `i.ytimg.com`).
+  The plugin makes no request of its own. Songs without one show the "Music"
+  app icon.
 
 ## Dependencies
 
-- Discord desktop (official client, Flatpak or Snap) running on the same machine.
+- Discord desktop (official client, Flatpak or Snap) running on the same
+  machine, as the same user.
 - `python3`, already part of every Omarchy install.
 
 ## Remove

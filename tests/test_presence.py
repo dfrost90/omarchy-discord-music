@@ -1,5 +1,4 @@
 """Run: python3 -I tests/test_presence.py"""
-import io
 import json
 import os
 import socket
@@ -8,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import importlib.util
 
@@ -21,11 +21,12 @@ spec.loader.exec_module(presence)
 class Activity(unittest.TestCase):
     def test_full_track(self):
         a = presence.build_activity({"title": "The Hell Song", "artist": "Sum 41", "album": "Does This Look Infected?",
-                                     "art": "https://x.mzstatic.com/a.jpg", "start": 1000, "end": 2000})
+                                     "art": "https://i.ytimg.com/vi/x/hqdefault.jpg", "start": 1000, "end": 2000})
         self.assertEqual(a["type"], 2)
         self.assertEqual(a["details"], "The Hell Song")
         self.assertEqual(a["state"], "Sum 41")
-        self.assertEqual(a["assets"], {"large_image": "https://x.mzstatic.com/a.jpg", "large_text": "Does This Look Infected?"})
+        self.assertEqual(a["assets"], {"large_image": "https://i.ytimg.com/vi/x/hqdefault.jpg",
+                                       "large_text": "Does This Look Infected?"})
         self.assertEqual(a["timestamps"], {"start": 1000, "end": 2000})
 
     def test_local_art_and_bad_times_dropped(self):
@@ -39,80 +40,175 @@ class Activity(unittest.TestCase):
         self.assertIsNone(presence.build_activity({"title": "   "}))
         self.assertEqual(len(presence.build_activity({"title": "x" * 500})["details"]), 128)
         self.assertEqual(presence.build_activity({"title": "X"})["details"], "X​")
+        self.assertNotIn("assets", presence.build_activity({"title": "T", "art": "https://" + "a" * 300}))
 
 
-class Covers(unittest.TestCase):
-    def opener(self, payload):
-        return lambda url, timeout: io.BytesIO(json.dumps(payload).encode())
+class SocketTrust(unittest.TestCase):
+    def test_only_private_runtime_dir(self):
+        paths = list(presence.socket_paths({"XDG_RUNTIME_DIR": "/run/user/1000", "TMPDIR": "/tmp"}))
+        self.assertTrue(paths)
+        self.assertTrue(all(p.startswith("/run/user/1000/") for p in paths))
+        self.assertEqual(list(presence.socket_paths({"TMPDIR": "/tmp"})), [])
 
-    def test_accepts_itunes_art(self):
-        url = presence.lookup_cover("a", "b", {}, self.opener(
-            {"results": [{"artworkUrl100": "https://is1-ssl.mzstatic.com/x/100x100bb.jpg"}]}))
-        self.assertEqual(url, "https://is1-ssl.mzstatic.com/x/512x512bb.jpg")
+    def test_owned_socket(self):
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "discord-ipc-0")
+        s = socket.socket(socket.AF_UNIX)
+        s.bind(path)
+        self.assertTrue(presence.owned_socket(path, os.getuid()))
+        self.assertFalse(presence.owned_socket(path, os.getuid() + 1))
+        link = os.path.join(tmp, "discord-ipc-1")
+        os.symlink(path, link)
+        self.assertFalse(presence.owned_socket(link, os.getuid()))  # links are refused
+        regular = os.path.join(tmp, "discord-ipc-2")
+        open(regular, "w").close()
+        self.assertFalse(presence.owned_socket(regular, os.getuid()))
+        s.close()
 
-    def test_rejects_other_hosts_and_errors(self):
-        self.assertEqual(presence.lookup_cover("a", "b", {}, self.opener(
-            {"results": [{"artworkUrl100": "https://evil.example/x.jpg"}]})), "")
+    def test_peer_uid_is_ours(self):
+        a, b = socket.socketpair(socket.AF_UNIX)
+        self.assertEqual(presence.peer_uid(a), os.getuid())
+        a.close(); b.close()
 
-        def boom(url, timeout):
-            raise OSError("offline")
-        self.assertEqual(presence.lookup_cover("a", "c", {}, boom), "")
-
-
-class EndToEnd(unittest.TestCase):
-    def test_handshake_set_and_exit(self):
+    def test_other_users_socket_not_used(self):
         tmp = tempfile.mkdtemp()
         server = socket.socket(socket.AF_UNIX)
         server.bind(os.path.join(tmp, "discord-ipc-0"))
         server.listen(1)
-        got = []
+        d = presence.Discord("123", env={"XDG_RUNTIME_DIR": tmp}, uid=os.getuid() + 1)
+        self.assertFalse(d.connect())
+        server.close()
 
-        def read(conn):
-            op, n = struct.unpack("<II", conn.recv(8, socket.MSG_WAITALL))
-            return op, json.loads(conn.recv(n, socket.MSG_WAITALL))
 
-        def serve():
-            conn, _ = server.accept()
+class Handshake(unittest.TestCase):
+    def test_bytes_after_ready_are_kept(self):
+        a, b = socket.socketpair(socket.AF_UNIX)
+        ping = presence.frame(3, {"x": 1})
+        b.sendall(presence.frame(1, {"evt": "READY"}) + ping)
+        frames = presence.Discord("1")._await_ready(a)
+        self.assertEqual(frames.buffer, ping)
+        a.close(); b.close()
+
+    def test_close_instead_of_ready(self):
+        a, b = socket.socketpair(socket.AF_UNIX)
+        b.sendall(presence.frame(2, {"code": 4000}))
+        self.assertIsNone(presence.Discord("1")._await_ready(a))
+        a.close(); b.close()
+
+
+class Frames(unittest.TestCase):
+    def test_partial_and_multiple(self):
+        f = presence.Frames()
+        data = presence.frame(1, {"a": 1}) + presence.frame(3, {"b": 2})
+        self.assertEqual(f.feed(data[:5]), [])
+        self.assertEqual(f.feed(data[5:12]), [])
+        out = f.feed(data[12:])
+        self.assertEqual([op for op, _ in out], [1, 3])
+        self.assertEqual(f.buffer, b"")
+
+    def test_oversized_frame_refused(self):
+        with self.assertRaises(OSError):
+            presence.Frames().feed(struct.pack("<II", 1, presence.MAX_FRAME + 1))
+
+
+def fake_discord(tmp, behaviour):
+    server = socket.socket(socket.AF_UNIX)
+    server.bind(os.path.join(tmp, "discord-ipc-0"))
+    server.listen(1)
+    got = []
+
+    def read(conn):
+        op, n = struct.unpack("<II", conn.recv(8, socket.MSG_WAITALL))
+        return op, json.loads(conn.recv(n, socket.MSG_WAITALL))
+
+    def serve():
+        conn, _ = server.accept()
+        got.append(read(conn))
+        behaviour(conn, read, got)
+
+    t = threading.Thread(target=serve, daemon=True)
+    t.start()
+    return server, got, t
+
+
+def run_helper(tmp):
+    env = dict(os.environ, XDG_RUNTIME_DIR=tmp)
+    return subprocess.Popen([sys.executable, "-I", SCRIPT, "123"], stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, env=env, text=True)
+
+
+def wait_for(cond, seconds=8):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not cond():
+        time.sleep(0.05)
+    return cond()
+
+
+class EndToEnd(unittest.TestCase):
+    def test_handshake_in_pieces_then_activity(self):
+        tmp = tempfile.mkdtemp()
+
+        def behaviour(conn, read, got):
+            ready = presence.frame(1, {"evt": "READY"})
+            conn.sendall(ready[:3]); time.sleep(0.2); conn.sendall(ready[3:])  # split frame
             got.append(read(conn))
-            conn.sendall(presence.frame(1, {"evt": "READY"}))
-            got.append(read(conn))
-            conn.recv(1)  # wait for the helper to hang up
+            conn.recv(1)  # until the helper hangs up
 
-        t = threading.Thread(target=serve, daemon=True)
-        t.start()
-        env = dict(os.environ, XDG_RUNTIME_DIR=tmp, TMPDIR=tmp)
-        proc = subprocess.Popen([sys.executable, "-I", SCRIPT, "123"], stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, env=env, text=True)
+        server, got, t = fake_discord(tmp, behaviour)
+        proc = run_helper(tmp)
         self.assertEqual(proc.stdout.readline().strip(), "connected")
         proc.stdin.write(json.dumps({"track": {"title": "Song", "artist": "Band"}}) + "\n")
         proc.stdin.flush()
-        for _ in range(100):
-            if len(got) == 2:
-                break
-            threading.Event().wait(0.05)
+        self.assertTrue(wait_for(lambda: len(got) == 2))
         proc.stdin.close()
         self.assertEqual(proc.wait(10), 0)
-        t.join(5)
-        proc.stdout.close()
-        server.close()
+        t.join(5); proc.stdout.close(); server.close()
         self.assertEqual(got[0], (0, {"v": 1, "client_id": "123"}))
         op, msg = got[1]
         self.assertEqual((op, msg["cmd"]), (1, "SET_ACTIVITY"))
         self.assertEqual(msg["args"]["activity"]["details"], "Song")
-        self.assertEqual(msg["args"]["activity"]["state"], "Band")
+
+    def test_silent_discord_does_not_hang(self):
+        tmp = tempfile.mkdtemp()
+        server, got, t = fake_discord(tmp, lambda conn, read, got: time.sleep(30))  # never answers
+        proc = run_helper(tmp)
+        started = time.monotonic()
+        self.assertEqual(proc.stdout.readline().strip(), "waiting")
+        self.assertLess(time.monotonic() - started, presence.HANDSHAKE_TIMEOUT + 3)
+        proc.stdin.close()  # still responsive: exits promptly
+        self.assertEqual(proc.wait(10), 0)
+        proc.stdout.close(); server.close()
+
+    def test_second_copy_stands_by_then_takes_over(self):
+        tmp = tempfile.mkdtemp()
+        first = run_helper(tmp)
+        self.assertEqual(first.stdout.readline().strip(), "waiting")  # holds the lock, no Discord yet
+        second = run_helper(tmp)
+        self.assertEqual(second.stdout.readline().strip(), "standby")
+        first.stdin.close(); self.assertEqual(first.wait(10), 0); first.stdout.close()
+        self.assertEqual(second.stdout.readline().strip(), "waiting")  # took over within a retry
+        second.stdin.close(); self.assertEqual(second.wait(10), 0); second.stdout.close()
+
+    def test_lock_file_is_private(self):
+        tmp = tempfile.mkdtemp()
+        fd = presence.take_lock({"XDG_RUNTIME_DIR": tmp})
+        self.assertIsNotNone(fd)
+        self.assertEqual(os.stat(os.path.join(tmp, "omarchy-discord-music.lock")).st_mode & 0o777, 0o600)
+        self.assertIsNone(presence.take_lock({"XDG_RUNTIME_DIR": tmp}))  # held
+        os.close(fd)
+        self.assertIsNone(presence.take_lock({}))
 
     def test_waits_without_discord(self):
         tmp = tempfile.mkdtemp()
-        env = dict(os.environ, XDG_RUNTIME_DIR=tmp, TMPDIR=tmp)
-        proc = subprocess.Popen([sys.executable, "-I", SCRIPT, "123"], stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, env=env, text=True)
+        proc = run_helper(tmp)
         self.assertEqual(proc.stdout.readline().strip(), "waiting")
         proc.stdin.close()
         self.assertEqual(proc.wait(10), 0)
         proc.stdout.close()
 
-    def test_rejects_bad_id(self):
-        self.assertEqual(subprocess.run([sys.executable, "-I", SCRIPT, "abc"], capture_output=True).returncode, 2)
+    def test_rejects_bad_arguments(self):
+        for args in (["abc"], ["123", "--covers"], []):
+            self.assertEqual(subprocess.run([sys.executable, "-I", SCRIPT] + args, capture_output=True).returncode, 2)
 
 
 if __name__ == "__main__":

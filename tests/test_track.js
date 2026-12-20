@@ -1,14 +1,15 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true }
 const vlc = { identity: "VLC media player", isPlaying: true, trackTitle: "Movie" }
 const paused = Object.assign({}, ff, { isPlaying: false })
 
-assert.strictEqual(T.pickPlayer([paused, vlc], []), vlc)
+assert.strictEqual(T.pickPlayer([paused, vlc], []), null)              // video player not shared by default
+assert.strictEqual(T.pickPlayer([paused, vlc], ["VLC media player"]), vlc) // unless listed
 assert.strictEqual(T.pickPlayer([vlc, ff], ["mozilla FIREFOX"]), ff)
 assert.strictEqual(T.pickPlayer([vlc, paused], ["Mozilla firefox"]), null)
 assert.strictEqual(T.pickPlayer(null, null), null)
@@ -42,4 +43,23 @@ assert.strictEqual(T.youtubeThumb(undefined), "")
 const yt = Object.assign({}, ff, { metadata: { "xesam:url": "https://music.youtube.com/watch?v=AeedWEyMYYo" } })
 assert.strictEqual(T.payload(yt, 0).art, thumb)
 assert.strictEqual(T.payload(Object.assign({}, yt, { trackArtUrl: "https://lh3.example/c.jpg" }), 0).art, "https://lh3.example/c.jpg")
+// default music rule
+const page = (url, extra) => Object.assign({ identity: "Mozilla firefox", isPlaying: true, trackTitle: "X", trackAlbum: "" }, extra || {}, { metadata: { "xesam:url": url } })
+assert.strictEqual(T.isMusic(page("https://music.youtube.com/watch?v=AeedWEyMYYo")), true)
+assert.strictEqual(T.isMusic(page("https://music.youtube.com/playlist?list=PL1")), true)
+assert.strictEqual(T.isMusic(page("https://open.spotify.com/track/1")), true)
+assert.strictEqual(T.isMusic(page("https://artist.bandcamp.com/album/x")), true)
+assert.strictEqual(T.isMusic(page("https://www.youtube.com/watch?v=AeedWEyMYYo", { trackAlbum: "Fake" })), false) // a video page, album or not
+assert.strictEqual(T.isMusic(page("https://music.youtube.com.evil.example/x")), false)
+assert.strictEqual(T.isMusic(page("https://evilmusic.youtube.com/x")), false)
+const chromium = (album) => ({ identity: "Chromium", isPlaying: true, trackTitle: "X", trackAlbum: album })
+assert.strictEqual(T.isMusic(chromium("Afterglow")), true)   // no page address: album means music
+assert.strictEqual(T.isMusic(chromium("")), false)
+assert.strictEqual(T.isMusic({ identity: "Spotify" }), true)
+assert.strictEqual(T.isMusic({ identity: "mpv" }), false)
+const omaview = (url) => ({ identity: "Omaview", metadata: { "xesam:url": url } })
+assert.strictEqual(T.isMusic(omaview("file:///home/u/Music/song.flac")), true)
+assert.strictEqual(T.isMusic(omaview("file:///home/u/Videos/clip.MKV")), false)
+assert.strictEqual(T.isMusic({ identity: "VLC media player" }), false)
+assert.strictEqual(T.isMusic({ identity: "Web app", desktopEntry: "brave-browser" }), false)
 console.log("ok")

@@ -4,27 +4,34 @@
 Reads one JSON object per line on stdin, from the bar widget:
   {"track": {"title", "artist", "album", "art", "start", "end"}}   (ms epoch times)
   {"track": null}                                                   (clear)
-Writes one status word per line on stdout: "connected" or "waiting".
+Writes one status word per line on stdout: "connected", "waiting", or
+"standby" when another copy (the same widget on another screen's bar) is the
+one talking to Discord; a standby copy takes over if that one stops.
 Exits when stdin closes; Discord drops the activity with the connection.
 
 Standard library only, so it runs on any Omarchy install without setup.
+Makes no network requests: it only talks to Discord's socket in the user's
+private runtime directory, after checking the socket and its peer belong to
+the same user.
 """
+import fcntl
 import json
 import os
 import select
 import socket
+import stat
 import struct
 import sys
 import time
-import urllib.parse
-import urllib.request
 import uuid
 
 OP_HANDSHAKE, OP_FRAME, OP_CLOSE, OP_PING, OP_PONG = 0, 1, 2, 3, 4
 RETRY_SECONDS = 5
-MIN_SEND_GAP = 4.1  # Discord allows 5 activity updates per 20 s
+IO_TIMEOUT = 2.0         # any single read or write to Discord
+HANDSHAKE_TIMEOUT = 5.0  # waiting for Discord's READY
+MIN_SEND_GAP = 4.1       # Discord allows 5 activity updates per 20 s
+MAX_FRAME = 64 * 1024
 FIELD_MAX = 128
-COVER_HOSTS = ("mzstatic.com",)
 
 
 def frame(op, payload):
@@ -33,15 +40,47 @@ def frame(op, payload):
 
 
 def socket_paths(env=os.environ):
-    bases = []
+    """Discord's IPC sockets, only under the user's private runtime directory."""
     runtime = env.get("XDG_RUNTIME_DIR")
-    if runtime:
-        bases += [runtime, os.path.join(runtime, "app", "com.discordapp.Discord"),
-                  os.path.join(runtime, "snap.discord")]
-    bases += [env.get("TMPDIR", "/tmp"), "/tmp"]
-    for base in bases:
+    if not runtime:
+        return
+    for base in (runtime,
+                 os.path.join(runtime, "app", "com.discordapp.Discord"),
+                 os.path.join(runtime, "snap.discord")):
         for i in range(10):
             yield os.path.join(base, "discord-ipc-%d" % i)
+
+
+def take_lock(env=os.environ):
+    """Open file descriptor holding the single-sender lock, or None if another copy has it."""
+    runtime = env.get("XDG_RUNTIME_DIR")
+    if not runtime:
+        return None
+    try:
+        fd = os.open(os.path.join(runtime, "omarchy-discord-music.lock"),
+                     os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except OSError:
+        return None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return fd
+    except OSError:
+        os.close(fd)
+        return None
+
+
+def owned_socket(path, uid):
+    """The path is a socket (not a link) owned by `uid`."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISSOCK(st.st_mode) and st.st_uid == uid
+
+
+def peer_uid(sock):
+    creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+    return struct.unpack("3i", creds)[1]
 
 
 def field(value):
@@ -58,14 +97,11 @@ def build_activity(track):
     activity = {"type": 2, "status_display_type": 1, "details": field(track["title"])}
     if field(track.get("artist")):
         activity["state"] = field(track["artist"])
-    assets = {}
     art = str(track.get("art") or "")
     if art.startswith("https://") and len(art) <= 256:
-        assets["large_image"] = art
+        activity["assets"] = {"large_image": art}
         if field(track.get("album")):
-            assets["large_text"] = field(track["album"])
-    if assets:
-        activity["assets"] = assets
+            activity["assets"]["large_text"] = field(track["album"])
     start, end = track.get("start"), track.get("end")
     if isinstance(start, (int, float)) and start > 0:
         stamps = {"start": int(start)}
@@ -75,94 +111,98 @@ def build_activity(track):
     return activity
 
 
-def lookup_cover(artist, title, cache, opener=urllib.request.urlopen):
-    """Album art from the iTunes Search API. Only called when the user opted in."""
-    key = (artist, title)
-    if key in cache:
-        return cache[key]
-    url = ""
-    try:
-        query = urllib.parse.urlencode({"term": "%s %s" % (artist, title), "entity": "song", "limit": 1})
-        with opener("https://itunes.apple.com/search?" + query, timeout=5) as resp:
-            body = resp.read(256 * 1024)
-        results = json.loads(body).get("results") or []
-        art = str(results[0].get("artworkUrl100") or "") if results else ""
-        host = urllib.parse.urlparse(art).hostname or ""
-        if art.startswith("https://") and host.endswith(COVER_HOSTS):
-            url = art.replace("100x100bb", "512x512bb")
-    except Exception:
-        url = ""
-    if len(cache) > 500:
-        cache.clear()
-    cache[key] = url
-    return url
+class Frames:
+    """Collects bytes until whole frames are available. Bounded."""
+
+    def __init__(self):
+        self.buffer = b""
+
+    def feed(self, data):
+        self.buffer += data
+        out = []
+        while len(self.buffer) >= 8:
+            op, length = struct.unpack("<II", self.buffer[:8])
+            if length > MAX_FRAME:
+                raise OSError("frame too large")
+            if len(self.buffer) < 8 + length:
+                break
+            out.append((op, self.buffer[8:8 + length]))
+            self.buffer = self.buffer[8 + length:]
+        return out
 
 
 class Discord:
-    def __init__(self, client_id, env=os.environ):
+    def __init__(self, client_id, env=os.environ, uid=None):
         self.client_id = client_id
         self.env = env
+        self.uid = os.getuid() if uid is None else uid
         self.sock = None
-        self.buffer = b""
+        self.frames = Frames()
 
     def connect(self):
         for path in socket_paths(self.env):
-            try:
-                sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                sock.settimeout(5)
-                sock.connect(path)
-                sock.sendall(frame(OP_HANDSHAKE, {"v": 1, "client_id": self.client_id}))
-                op, _ = self._read_frame(sock)
-                if op != OP_FRAME:
-                    sock.close()
-                    continue
-                sock.settimeout(None)
-                self.sock = sock
-                return True
-            except OSError:
+            if not owned_socket(path, self.uid):
                 continue
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            try:
+                sock.settimeout(IO_TIMEOUT)
+                sock.connect(path)
+                if peer_uid(sock) != self.uid:
+                    raise OSError("socket belongs to another user")
+                sock.sendall(frame(OP_HANDSHAKE, {"v": 1, "client_id": self.client_id}))
+                frames = self._await_ready(sock)
+                if frames:
+                    self.sock, self.frames = sock, frames  # keeps bytes that came after READY
+                    return True
+            except OSError:
+                pass
+            sock.close()
         return False
 
-    @staticmethod
-    def _read_frame(sock):
-        header = b""
-        while len(header) < 8:
-            chunk = sock.recv(8 - len(header))
-            if not chunk:
-                raise OSError("closed")
-            header += chunk
-        op, length = struct.unpack("<II", header)
-        if length > 1 << 20:
-            raise OSError("frame too large")
-        data = b""
-        while len(data) < length:
-            chunk = sock.recv(length - len(data))
-            if not chunk:
-                raise OSError("closed")
-            data += chunk
-        return op, data
+    def _await_ready(self, sock):
+        """The frame reader, positioned after Discord's READY; None if it didn't come."""
+        frames, deadline = Frames(), time.monotonic() + HANDSHAKE_TIMEOUT
+        while time.monotonic() < deadline:
+            ready, _, _ = select.select([sock], [], [], max(0, deadline - time.monotonic()))
+            if not ready:
+                return None
+            data = sock.recv(4096)
+            if not data:
+                return None
+            # Feed only the first frame's worth, so whatever follows stays buffered.
+            frames.buffer += data
+            if len(frames.buffer) >= 8:
+                op, length = struct.unpack("<II", frames.buffer[:8])
+                if length > MAX_FRAME:
+                    return None
+                if len(frames.buffer) >= 8 + length:
+                    frames.buffer = frames.buffer[8 + length:]
+                    return frames if op == OP_FRAME else None
+        return None
 
     def drain(self):
-        """Handle what Discord sent us (pings, replies). False when it hung up."""
+        """Handle what Discord sent (pings, replies). False when the link is gone."""
         try:
-            op, data = self._read_frame(self.sock)
+            data = self.sock.recv(65536)
+            if not data:
+                raise OSError("closed")
+            for op, payload in self.frames.feed(data):
+                if op == OP_PING:
+                    self.sock.sendall(struct.pack("<II", OP_PONG, len(payload)) + payload)
+                elif op == OP_CLOSE:
+                    raise OSError("closed by Discord")
+                elif b'"evt":"ERROR"' in payload:
+                    print("discord: " + payload[:300].decode(errors="replace"), file=sys.stderr, flush=True)
+            return True
         except OSError:
             self.close()
             return False
-        if op == OP_PING:
-            self.sock.sendall(struct.pack("<II", OP_PONG, len(data)) + data)
-        elif op == OP_CLOSE:
-            self.close()
-            return False
-        elif b'"evt":"ERROR"' in data:
-            print("discord: " + data[:300].decode(errors="replace"), file=sys.stderr, flush=True)
-        return True
 
     def set_activity(self, activity):
         payload = {"cmd": "SET_ACTIVITY", "args": {"pid": os.getpid(), "activity": activity},
                    "nonce": str(uuid.uuid4())}
         try:
-            self.sock.sendall(frame(OP_FRAME, payload))
+            self.sock.sendall(frame(OP_FRAME, payload))  # bounded by IO_TIMEOUT
             return True
         except OSError:
             self.close()
@@ -182,25 +222,29 @@ def say(status):
 
 
 def main(argv):
-    if len(argv) < 2 or not argv[1].isdigit():
-        print("usage: discord-presence.py <discord-application-id> [--covers]", file=sys.stderr)
+    if len(argv) != 2 or not argv[1].isdigit():
+        print("usage: discord-presence.py <discord-application-id>", file=sys.stderr)
         return 2
-    covers = "--covers" in argv[2:]
     discord = Discord(argv[1])
-    cache = {}
+    lock = None
     wanted, sent, dirty = None, None, False
     last_send, next_try, status = 0.0, 0.0, ""
-    stdin = sys.stdin.buffer
+    stdin_fd = sys.stdin.fileno()
     pending = b""
 
     while True:
         now = time.monotonic()
-        if not discord.sock and now >= next_try:
+        if lock is None:
+            lock = take_lock()
+        if lock is None:
+            new_status = "standby"
+        elif not discord.sock and now >= next_try:
             if discord.connect():
                 sent, dirty = None, True
             else:
                 next_try = now + RETRY_SECONDS
-        new_status = "connected" if discord.sock else "waiting"
+        if lock is not None:
+            new_status = "connected" if discord.sock else "waiting"
         if new_status != status:
             status = new_status
             say(status)
@@ -211,15 +255,16 @@ def main(argv):
             dirty = discord.sock is not None and wanted != sent
 
         timeout = RETRY_SECONDS
-        if dirty:
+        if dirty and discord.sock:
             timeout = max(0.1, MIN_SEND_GAP - (now - last_send))
-        readers = [stdin] + ([discord.sock] if discord.sock else [])
+        readers = [stdin_fd] + ([discord.sock] if discord.sock else [])
         ready, _, _ = select.select(readers, [], [], timeout)
 
-        if discord.sock in ready and not discord.drain():
+        if discord.sock and discord.sock in ready and not discord.drain():
+            next_try = 0.0  # reconnect right away
             continue
-        if stdin in ready:
-            chunk = os.read(stdin.fileno(), 65536)
+        if stdin_fd in ready:
+            chunk = os.read(stdin_fd, 65536)
             if not chunk:
                 discord.close()
                 return 0
@@ -232,8 +277,6 @@ def main(argv):
                     track = json.loads(line).get("track")
                 except (ValueError, AttributeError):
                     continue
-                if covers and isinstance(track, dict) and not str(track.get("art") or "").startswith("https://"):
-                    track["art"] = lookup_cover(str(track.get("artist") or ""), str(track.get("title") or ""), cache)
                 wanted = build_activity(track if isinstance(track, dict) else None)
                 dirty = wanted != sent
 

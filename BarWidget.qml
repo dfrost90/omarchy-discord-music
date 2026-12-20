@@ -10,7 +10,8 @@ import "Track.js" as Track
 
 // Shares the playing song to Discord as "Listening to …". The song comes from
 // the shell's own MPRIS service; a bundled stdlib-only Python helper talks to
-// Discord's local socket. Click toggles sharing; the choice is saved.
+// Discord's local socket. Sharing stays off until the user clicks the icon;
+// the choice is saved. By default only music is shared (see Track.isMusic).
 BarWidget {
   id: root
   moduleName: "io.github.dfrost90.discord-music"
@@ -20,13 +21,14 @@ BarWidget {
   // The Discord application the activity is shown under ("Listening to <its name>").
   readonly property string defaultApplicationId: "1584202760662949930"
   readonly property string applicationId: String(setting("applicationId", defaultApplicationId))
-  readonly property bool sharing: setting("sharing", true) === true
+  // Off until the user chooses; `chosen` tells a first run from "turned off".
+  readonly property bool chosen: setting("sharing", null) !== null
+  readonly property bool sharing: setting("sharing", false) === true
   readonly property var allowedPlayers: setting("players", [])
   readonly property var ignoredPlayers: setting("ignore", [])
-  readonly property bool covers: setting("covers", false) === true
   readonly property bool configured: /^[0-9]{5,25}$/.test(applicationId)
 
-  readonly property string helper: String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, "")
+  readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, ""))
   readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], allowedPlayers, ignoredPlayers)
   property bool connected: false
   property var sent: null
@@ -64,11 +66,12 @@ BarWidget {
 
   Process {
     id: helperProc
-    command: ["python3", "-I", root.helper, root.applicationId].concat(root.covers ? ["--covers"] : [])
+    command: ["python3", "-I", root.helper, root.applicationId]
     running: root.sharing && root.configured
     stdinEnabled: true
     stdout: SplitParser {
-      onRead: function(line) { root.connected = String(line).trim() === "connected" }
+      // "standby": this screen's copy defers to another bar's copy, which is sharing.
+      onRead: function(line) { var w = String(line).trim(); root.connected = w === "connected" || w === "standby" }
     }
     stderr: SplitParser { onRead: function(line) { console.warn("discord-music:", line) } }
     onRunningChanged: {
@@ -84,7 +87,7 @@ BarWidget {
     text: "\u{F066F}"
     dimmed: !(root.sharing && root.connected)
     tooltipText: !root.configured ? strings.t("tooltip.noApp")
-      : !root.sharing ? strings.t("tooltip.off")
+      : !root.sharing ? strings.t(root.chosen ? "tooltip.off" : "tooltip.firstRun")
       : !root.connected ? strings.t("tooltip.waiting")
       : root.sent ? strings.t("tooltip.song").arg(Track.plain(root.sent.artist ? root.sent.artist + " – " + root.sent.title : root.sent.title))
       : strings.t("tooltip.idle")
