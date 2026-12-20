@@ -12,6 +12,11 @@ assert.strictEqual(T.pickPlayer([paused, vlc], []), vlc)
 assert.strictEqual(T.pickPlayer([vlc, ff], ["mozilla FIREFOX"]), ff)
 assert.strictEqual(T.pickPlayer([vlc, paused], ["Mozilla firefox"]), null)
 assert.strictEqual(T.pickPlayer(null, null), null)
+const spotify = { identity: "Spotify", isPlaying: true, trackTitle: "Track" }
+assert.strictEqual(T.pickPlayer([spotify, ff], [], ["spotify"]), ff)
+assert.strictEqual(T.pickPlayer([spotify], [], ["Spotify"]), null)
+assert.strictEqual(T.pickPlayer([spotify, ff], ["Spotify", "Mozilla firefox"], ["Spotify"]), ff) // ignore wins
+assert.strictEqual(T.pickPlayer([spotify], [], undefined), spotify)
 
 const p = T.payload(ff, 100000)
 assert.deepStrictEqual(p, { title: "Song", artist: "Band", album: "LP", art: "file:///x.png", start: 70000, end: 270000 })

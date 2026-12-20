@@ -1,13 +1,17 @@
 .pragma library
 
 // Player whose song we share: the first playing one, limited to `allowed`
-// identities (case-insensitive) when that list isn't empty.
-function pickPlayer(players, allowed) {
-  var names = (allowed || []).map(function(n) { return String(n).toLowerCase() })
+// identities when that list isn't empty, never one in `ignored`
+// (both case-insensitive).
+function pickPlayer(players, allowed, ignored) {
+  function lower(list) { return (list || []).map(function(n) { return String(n).toLowerCase() }) }
+  var names = lower(allowed), skip = lower(ignored)
   for (var i = 0; i < (players || []).length; i++) {
     var p = players[i]
     if (!p || !p.isPlaying) continue
-    if (names.length && names.indexOf(String(p.identity || "").toLowerCase()) < 0) continue
+    var id = String(p.identity || "").toLowerCase()
+    if (names.length && names.indexOf(id) < 0) continue
+    if (skip.indexOf(id) >= 0) continue
     return p
   }
   return null

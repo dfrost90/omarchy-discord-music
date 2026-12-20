@@ -22,11 +22,12 @@ BarWidget {
   readonly property string applicationId: String(setting("applicationId", defaultApplicationId))
   readonly property bool sharing: setting("sharing", true) === true
   readonly property var allowedPlayers: setting("players", [])
+  readonly property var ignoredPlayers: setting("ignore", [])
   readonly property bool covers: setting("covers", false) === true
   readonly property bool configured: /^[0-9]{5,25}$/.test(applicationId)
 
   readonly property string helper: String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, "")
-  readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], allowedPlayers)
+  readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], allowedPlayers, ignoredPlayers)
   property bool connected: false
   property var sent: null
 

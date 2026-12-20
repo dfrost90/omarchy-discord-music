@@ -35,6 +35,7 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `players` | `[]` (any) | Only share these players, e.g. `'["Mozilla firefox"]'`. Names are the players' MPRIS identities, such as `Mozilla firefox`, `Spotify` or `mpv`. |
+| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players`. |
 | `covers` | `false` | Look up album covers online (see Privacy). |
 | `sharing` | `true` | Same as clicking the icon. |
 | `applicationId` | built in | Use your own Discord application instead. |
@@ -43,6 +44,16 @@ Example, share only Firefox:
 
 ```bash
 omarchy bar set io.github.dfrost90.discord-music players '["Mozilla firefox"]' --json
+```
+
+### Spotify
+
+Spotify works like any other player. If you also connected Spotify in Discord
+(Settings → Connections), Discord shows its own Spotify card, so ignore Spotify
+here to avoid a second one:
+
+```bash
+omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 ```
 
 ## Privacy
