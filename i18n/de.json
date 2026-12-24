@@ -5,12 +5,10 @@
   "tooltip.firstRun": "Klicken, um deine Musik auf Discord zu teilen",
   "tooltip.noApp": "Discord-Anwendungs-ID fehlt",
   "panel.music": "Nur Musik",
-  "panel.all": "Alles",
+  "panel.all": "Musik und Videos",
   "panel.never": "Nie",
   "panel.sharing": "Wird geteilt",
-  "panel.notRunning": "Läuft nicht",
   "panel.notMusic": "Keine Musik",
-  "panel.note": "„Alles“ teilt auch Videos.",
   "panel.share": "Dies teilen",
   "panel.idle": "Es läuft nichts",
   "panel.skipped": "%1 läuft, ist aber nicht eindeutig Musik",
@@ -18,8 +16,5 @@
   "panel.waiting": "Warten auf den Songtitel",
   "panel.noTitle": "Noch kein Titel",
   "panel.paused": "Pausiert",
-  "panel.welcome": "Schalte dies ein, um deine Musik in deinem Discord-Profil zu zeigen. Nur Musik wird geteilt, außer du wählst etwas anderes.",
-  "panel.aboutMusic": "Teilt nur, was eindeutig Musik ist.",
-  "panel.aboutAll": "Teilt alles, was läuft, auch Videos.",
-  "panel.aboutNever": "Teilt nichts aus dieser App."
+  "panel.welcome": "Schalte dies ein, um deine Musik in deinem Discord-Profil zu zeigen. Nur Musik wird geteilt, außer du wählst etwas anderes."
 }

@@ -7,12 +7,10 @@
   "tooltip.firstRun": "Click to share your music on Discord",
   "tooltip.noApp": "Discord application ID missing",
   "panel.music": "Music only",
-  "panel.all": "Everything",
+  "panel.all": "Music and videos",
   "panel.never": "Never",
   "panel.sharing": "Sharing",
-  "panel.notRunning": "Not running",
   "panel.notMusic": "Not music",
-  "panel.note": "“Everything” also shares videos.",
   "panel.share": "Share this",
   "panel.idle": "Nothing is playing",
   "panel.skipped": "%1 is playing, but it isn’t clearly music",
@@ -20,8 +18,5 @@
   "panel.waiting": "Waiting for the song title",
   "panel.noTitle": "No song title yet",
   "panel.paused": "Paused",
-  "panel.welcome": "Turn this on to show the music you play on your Discord profile. Only music is shared unless you choose otherwise.",
-  "panel.aboutMusic": "Shares only what is clearly music.",
-  "panel.aboutAll": "Shares everything it plays, including videos.",
-  "panel.aboutNever": "Shares nothing from this player."
+  "panel.welcome": "Turn this on to show the music you play on your Discord profile. Only music is shared unless you choose otherwise."
 }

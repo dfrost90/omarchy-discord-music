@@ -5,12 +5,10 @@
   "tooltip.firstRun": "Klik for at dele din musik på Discord",
   "tooltip.noApp": "Discord-app-id mangler",
   "panel.music": "Kun musik",
-  "panel.all": "Alt",
+  "panel.all": "Musik og videoer",
   "panel.never": "Aldrig",
   "panel.sharing": "Deles",
-  "panel.notRunning": "Kører ikke",
   "panel.notMusic": "Ikke musik",
-  "panel.note": "”Alt” deler også videoer.",
   "panel.share": "Del denne",
   "panel.idle": "Intet afspilles",
   "panel.skipped": "%1 spiller, men det er ikke tydeligt musik",
@@ -18,8 +16,5 @@
   "panel.waiting": "Venter på sangtitlen",
   "panel.noTitle": "Ingen titel endnu",
   "panel.paused": "På pause",
-  "panel.welcome": "Slå til for at vise den musik, du hører, på din Discord-profil. Kun musik deles, medmindre du vælger andet.",
-  "panel.aboutMusic": "Deler kun det, der tydeligt er musik.",
-  "panel.aboutAll": "Deler alt, den afspiller, også videoer.",
-  "panel.aboutNever": "Deler intet fra denne afspiller."
+  "panel.welcome": "Slå til for at vise den musik, du hører, på din Discord-profil. Kun musik deles, medmindre du vælger andet."
 }

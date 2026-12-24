@@ -5,12 +5,10 @@
   "tooltip.firstRun": "Kliknij, aby udostępniać muzykę na Discordzie",
   "tooltip.noApp": "Brak identyfikatora aplikacji Discord",
   "panel.music": "Tylko muzyka",
-  "panel.all": "Wszystko",
+  "panel.all": "Muzyka i filmy",
   "panel.never": "Nigdy",
   "panel.sharing": "Udostępniane",
-  "panel.notRunning": "Nieuruchomione",
   "panel.notMusic": "To nie muzyka",
-  "panel.note": "„Wszystko” udostępnia także filmy.",
   "panel.share": "Udostępnij to",
   "panel.idle": "Nic nie jest odtwarzane",
   "panel.skipped": "%1 odtwarza, ale to nie jest wyraźnie muzyka",
@@ -18,8 +16,5 @@
   "panel.waiting": "Oczekiwanie na tytuł",
   "panel.noTitle": "Brak tytułu",
   "panel.paused": "Wstrzymano",
-  "panel.welcome": "Włącz, aby pokazywać słuchaną muzykę na profilu Discord. Udostępniana jest tylko muzyka, chyba że wybierzesz inaczej.",
-  "panel.aboutMusic": "Udostępnia tylko to, co jest wyraźnie muzyką.",
-  "panel.aboutAll": "Udostępnia wszystko, co odtwarza, także filmy.",
-  "panel.aboutNever": "Nie udostępnia niczego z tego odtwarzacza."
+  "panel.welcome": "Włącz, aby pokazywać słuchaną muzykę na profilu Discord. Udostępniana jest tylko muzyka, chyba że wybierzesz inaczej."
 }

@@ -92,8 +92,13 @@ BarWidget {
     return choice === "all" ? strings.t("panel.all") : choice === "never" ? strings.t("panel.never") : strings.t("panel.music")
   }
 
-  function choiceMeaning(choice) {
-    return choice === "all" ? strings.t("panel.aboutAll") : choice === "never" ? strings.t("panel.aboutNever") : strings.t("panel.aboutMusic")
+  // A row's one word: what clicking it does, or else why it isn't shared.
+  function stateOf(source, current, offered) {
+    return current ? strings.t("panel.sharing") : offered ? strings.t("panel.share")
+      : source.choice === "never" || !source.running ? choiceName(source.choice)
+      : !source.playing ? strings.t("panel.paused")
+      : source.choice !== "music" || source.music ? ""
+      : strings.t(source.waiting ? "panel.noTitle" : "panel.notMusic")
   }
 
   // The player's own app icon, or "". Looked up by name first: a browser started from
@@ -239,7 +244,7 @@ BarWidget {
       Column {
         id: column
         width: parent.width
-        spacing: Style.space(10)
+        spacing: Style.space(12)
 
         // Focused when the panel opens, so Space turns sharing on or off right away.
         Item {
@@ -269,8 +274,6 @@ BarWidget {
           }
         }
 
-        PanelSeparator { visible: root.sources.length > 0; foreground: Commons.Color.popups.text }
-
         // Counted, not handed the rows: a new song then updates a row in place
         // instead of rebuilding it under the pointer.
         Repeater {
@@ -292,7 +295,7 @@ BarWidget {
               readonly property bool hot: row.offered && (area.containsMouse || activeFocus)
               function share() { if (row.offered) root.shareNow(row.source.bus) }
               width: parent.width
-              implicitHeight: Math.max(labels.implicitHeight, choiceButton.implicitHeight)
+              implicitHeight: Math.max(labels.implicitHeight, more.implicitHeight)
               activeFocusOnTab: row.offered
               Keys.onReturnPressed: share()
               Keys.onEnterPressed: share()
@@ -300,7 +303,7 @@ BarWidget {
 
               MouseArea {
                 id: area
-                anchors { fill: parent; rightMargin: choiceButton.width }
+                anchors { fill: parent; rightMargin: more.width }
                 enabled: row.offered
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
@@ -309,8 +312,8 @@ BarWidget {
               Item {
                 id: appIcon
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                width: Style.space(34)
-                height: Style.space(24)
+                width: Style.space(32)
+                height: Style.space(20)
                 opacity: labels.opacity
                 Image {
                   id: appImage
@@ -332,47 +335,36 @@ BarWidget {
               }
               Column {
                 id: labels
-                anchors { left: appIcon.right; right: choiceButton.left; rightMargin: Style.space(8); verticalCenter: parent.verticalCenter }
-                spacing: Style.space(2)
+                anchors { left: appIcon.right; right: stateText.left; rightMargin: Style.space(8); verticalCenter: parent.verticalCenter }
                 opacity: row.source.playing ? 1 : 0.6
-                Item {
-                  width: parent.width
-                  implicitHeight: nameText.implicitHeight
-                  PanelText {
-                    id: nameText
-                    anchors.left: parent.left
-                    width: Math.min(implicitWidth, parent.width)
-                    text: Track.shortName(row.source.name)
-                    font.bold: true
-                  }
-                  PanelText {
-                    anchors { left: nameText.right; leftMargin: Style.space(8); right: parent.right; baseline: nameText.baseline }
-                    font.pixelSize: Style.font.caption
-                    font.underline: line.hot
-                    color: row.current || line.hot ? Commons.Color.accent : Commons.Color.popups.text
-                    text: (row.source.playing ? "\u{F040A} " : row.source.running ? "\u{F03E4} " : "") + (row.current ? strings.t("panel.sharing")
-                      : row.offered ? strings.t("panel.share")
-                      : !row.source.running ? strings.t("panel.notRunning")
-                      : !row.source.playing ? strings.t("panel.paused")
-                      : row.source.choice !== "music" || row.source.music ? ""
-                      : row.source.waiting ? strings.t("panel.noTitle") : strings.t("panel.notMusic"))
-                  }
-                }
                 PanelText {
-                  visible: text !== ""
                   width: parent.width
+                  text: Track.shortName(row.source.name)
+                }
+                // Only for songs to pick from: the shared one is in the header.
+                PanelText {
+                  visible: row.source.playing === true && !row.current && text !== ""
+                  width: parent.width
+                  opacity: 0.7
                   font.pixelSize: Style.font.caption
                   text: row.source.title || ""
                 }
               }
-              Button {
-                id: choiceButton
+              PanelText {
+                id: stateText
+                anchors { right: more.left; rightMargin: Style.space(4); verticalCenter: parent.verticalCenter }
+                opacity: labels.opacity
+                font.pixelSize: Style.font.caption
+                font.underline: line.hot
+                color: row.current || line.hot ? Commons.Color.accent : Commons.Color.popups.text
+                text: root.stateOf(row.source, row.current, row.offered)
+              }
+              PanelActionButton {
+                id: more
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 focusable: true
-                bordered: true
                 foreground: Commons.Color.popups.text
-                fontSize: Style.font.caption
-                text: root.choiceName(row.source.choice) + (row.unfolded ? " \u{F0143}" : " \u{F0140}")
+                iconText: row.unfolded ? "\u{F0143}" : "\u{F0140}"
                 onClicked: root.expanded = row.unfolded ? "" : row.source.name
               }
             }
@@ -389,23 +381,6 @@ BarWidget {
               options: (Track.names(root.onlyPlayers).length ? ["all", "never"] : ["music", "all", "never"])
                 .map(function(c) { return { value: c, label: root.choiceName(c) } })
               onChanged: function(value) { root.save(Track.choose(row.source.name, value, root.ignoredPlayers, root.extraPlayers)) }
-            }
-            PanelText {
-              visible: row.unfolded
-              x: appIcon.width
-              width: parent.width - x
-              wrapMode: Text.Wrap
-              font.pixelSize: Style.font.caption
-              text: root.choiceMeaning(row.source.choice)
-            }
-            // Before the choice is made, not only after it.
-            PanelText {
-              visible: row.unfolded && row.source.choice !== "all"
-              x: appIcon.width
-              width: parent.width - x
-              wrapMode: Text.Wrap
-              font.pixelSize: Style.font.caption
-              text: strings.t("panel.note")
             }
           }
         }

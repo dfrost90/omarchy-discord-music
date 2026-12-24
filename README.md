@@ -27,10 +27,10 @@ Then:
 ## Use
 
 - **Click the icon** to open the panel. It shows the song sent to Discord, or why
-  there is none, and every player that's running. Click the button at the end of a
+  there is none, and every player that's running. Click the arrow at the end of a
   player's row to choose what it shares:
   - **Music only** (the default) shares what is [clearly music](#what-gets-shared).
-  - **Everything** shares all it plays, **including videos**.
+  - **Music and videos** shares everything it plays.
   - **Never** shares nothing from it.
 - **Right-click the icon** to turn sharing on or off.
 - **Keyboard**: with the panel open, Space turns sharing on or off, Up and Down
@@ -76,7 +76,7 @@ and apps not on the list.
 **Chromium, Chrome and other Chromium-based browsers** don't report which page is
 playing. YouTube Music in its own web app window is recognized by that window's
 title; everything else in them is skipped, even on a music site. To share the rest,
-choose **Everything** for the browser in the panel. That includes videos.
+choose **Music and videos** for the browser in the panel. That includes videos.
 
 ## Settings
 
@@ -85,7 +85,7 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `sharing` | `false` | The switch in the panel. |
-| `allow` | `[]` | Always share these players too, on top of the music rule. **Everything** adds to this. |
+| `allow` | `[]` | Always share these players too, on top of the music rule. **Music and videos** adds to this. |
 | `players` | `[]` | Share only these players instead of the music rule above (`allow` still adds to it), e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities (see below). |
 | `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players` and `allow`. **Never** adds to this. |
 | `asked` | `[]` | Players the colored icon has already asked about. |
@@ -109,7 +109,7 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 ## Privacy
 
 - Nothing is shared until you turn it on, and by default only music (see
-  above). Anything else is shared only if you choose **Everything** for its player
+  above). Anything else is shared only if you choose **Music and videos** for its player
   or list it in the settings.
 - The song's title, artist, album, cover address, YouTube Music link and position go only to the
   Discord app on your computer, which shows them on your profile.
