@@ -176,6 +176,12 @@ function sources(players, only, ignored, allowed, windows) {
   return rows
 }
 
+// The rows worth showing: what plays, and what has played since the panel opened (`seen`
+// names), so a row doesn't vanish under the pointer when paused or between two songs.
+function listed(rows, seen) {
+  return rows.filter(function(r) { return r.playing || seen.indexOf(r.name) >= 0 })
+}
+
 // Why nothing is being shared, from the panel's rows: the text's key and the player it's about.
 // `waiting` is a YouTube Music window that doesn't name its song (an ad, or its first song).
 function whyNothing(rows) {

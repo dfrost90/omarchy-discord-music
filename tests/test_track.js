@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, whyNothing, shortName, withName, byLatest, started, keepPick, musicLink }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, whyNothing, shortName, withName, byLatest, started, keepPick, listed, musicLink }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -179,6 +179,11 @@ const rows = T.sources([paused, chrome, null, ff, { identity: "" }], [], ["VLC",
 assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.music, r.choice]), [
   ["Mozilla firefox", true, true, "music"], ["Chromium", true, false, "never"]]) // closed players aren't listed
 assert.strictEqual(rows[0].title, "Band – Song")
+// listed: only what plays, or has played since the panel opened
+const both = T.sources([paused, chrome], [], [], [], [])
+assert.deepStrictEqual(T.listed(both, []).map((r) => r.name), ["Chromium"])
+assert.deepStrictEqual(T.listed(both, [paused.identity]).length, 2)
+assert.deepStrictEqual(T.listed([], ["Chromium"]), [])
 // what can be shared now, and which of several players with one name stands for them
 const ready = (list, allow) => T.sources(list, [], [], allow || [], []).map((r) => [r.bus, r.ready])
 const named = (bus, over) => Object.assign({}, chrome, { dbusName: bus }, over)

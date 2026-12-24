@@ -50,8 +50,14 @@ BarWidget {
   property bool usingKeys: false // moved around by keyboard since the panel opened
   property string selected: "" // the player whose choices show without pointing at it
   // Only worked out while the panel shows it.
-  readonly property var sources: popupOpen || popup.visible
+  readonly property var openPlayers: popupOpen || popup.visible
     ? Track.sources(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers, root.windows) : []
+  property var seen: [] // names of those that have played since the panel opened
+  readonly property var sources: Track.listed(openPlayers, seen)
+  onOpenPlayersChanged: {
+    var fresh = openPlayers.filter(function(row) { return row.playing && seen.indexOf(row.name) < 0 })
+    if (fresh.length) seen = seen.concat(fresh.map(function(row) { return row.name }))
+  }
   property bool connected: false
   property bool discordClosed: false
   readonly property bool live: sharing && connected && sent !== null
@@ -147,6 +153,7 @@ BarWidget {
     selected = root.asking ? String(root.unasked.identity) : ""
     if (root.asking) save({ asked: Track.withName(root.askedPlayers, selected, true) })
     usingKeys = false
+    seen = []
     popupOpen = true
   }
 
@@ -279,7 +286,6 @@ BarWidget {
           width: parent.width
           implicitHeight: Math.max(heading.implicitHeight, powerSwitch.implicitHeight, Style.space(36))
           activeFocusOnTab: true
-          onActiveFocusChanged: if (!activeFocus && root.popupOpen) root.usingKeys = true
           Keys.onReturnPressed: root.toggle()
           Keys.onEnterPressed: root.toggle()
           Keys.onSpacePressed: root.toggle()
@@ -349,7 +355,10 @@ BarWidget {
               width: parent.width
               height: Style.space(40)
               activeFocusOnTab: true
-              onActiveFocusChanged: cursor = -1
+              onActiveFocusChanged: {
+                cursor = -1
+                if (activeFocus) root.usingKeys = true // the pointer never focuses a row
+              }
               Keys.onReturnPressed: enter()
               Keys.onEnterPressed: enter()
               Keys.onSpacePressed: enter()
