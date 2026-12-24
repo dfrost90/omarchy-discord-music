@@ -1,9 +1,13 @@
 {
   "tooltip.song": "%1",
   "tooltip.idle": "Discord Music",
-  "tooltip.skipped": "%1 is playing, not shared. Right-click to always share it",
+  "tooltip.skipped": "%1 is playing, not shared. Click to choose",
   "tooltip.waiting": "Waiting for Discord",
   "tooltip.off": "Sharing off",
   "tooltip.firstRun": "Click to share your music on Discord",
-  "tooltip.noApp": "Discord application ID missing"
+  "tooltip.noApp": "Discord application ID missing",
+  "card.title": "Share %1 on Discord?",
+  "card.text": "Always sharing shows everything it plays on your profile, including videos.",
+  "card.always": "Always share",
+  "card.never": "Never share"
 }

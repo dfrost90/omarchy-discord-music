@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "Track.js" as Track
 
 // Shares the playing song to Discord as "Listening to …". The song comes from
@@ -31,8 +32,11 @@ BarWidget {
 
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, ""))
   readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers)
-  // Playing but not shared; the tooltip offers it and a right-click allows it.
+  // Playing but neither shared nor refused: the icon changes color to ask about it.
   readonly property var skipped: player ? null : Track.skippedPlayer(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers)
+  readonly property bool asking: sharing && connected && skipped !== null
+  property bool popupOpen: false
+  property string askName: "" // kept while the card is open, even if playback stops
   property bool connected: false
   property var sent: null
 
@@ -50,12 +54,24 @@ BarWidget {
     if (root.bar) root.bar.run("omarchy bar set " + root.moduleName + " sharing " + (root.sharing ? "false" : "true") + " --json")
   }
 
-  // Always share the skipped player, or stop always sharing the current one.
-  function toggleAllowed() {
-    var target = root.skipped || (root.player && Track.has(root.extraPlayers, root.player) ? root.player : null)
-    if (!root.bar || !root.sharing || !target) return
-    var list = JSON.stringify(Track.toggled(root.extraPlayers, String(target.identity)))
-    root.bar.run("omarchy bar set " + root.moduleName + " allow " + Util.shellQuote(list) + " --json")
+  function close() { popupOpen = false }
+
+  // The card about the player that's asking, or else the one playing.
+  function ask() {
+    var target = root.skipped || root.player || Track.anyPlaying(Mpris.players ? Mpris.players.values : [])
+    if (root.popupOpen || !root.sharing || !target) return close()
+    root.askName = String(target.identity)
+    root.popupOpen = true
+  }
+
+  function choose(share) {
+    close()
+    if (!root.bar) return
+    function save(key, list, included) {
+      return "omarchy bar set " + root.moduleName + " " + key + " "
+        + Util.shellQuote(JSON.stringify(Track.withName(list, root.askName, included))) + " --json"
+    }
+    root.bar.run(save("allow", root.extraPlayers, share) + " && " + save("ignore", root.ignoredPlayers, !share))
   }
 
   onPlayerChanged: push(false)
@@ -100,12 +116,71 @@ BarWidget {
     bar: root.bar
     text: "\u{F066F}"
     dimmed: !(root.sharing && root.connected)
+    active: root.asking
     tooltipText: !root.configured ? strings.t("tooltip.noApp")
       : !root.sharing ? strings.t(root.chosen ? "tooltip.off" : "tooltip.firstRun")
       : !root.connected ? strings.t("tooltip.waiting")
       : root.sent ? strings.t("tooltip.song").arg(Track.plain(root.sent.artist ? root.sent.artist + " – " + root.sent.title : root.sent.title))
       : root.skipped ? strings.t("tooltip.skipped").arg(Track.plain(root.skipped.identity))
       : strings.t("tooltip.idle")
-    onPressed: function(mouseButton) { mouseButton === Qt.RightButton ? root.toggleAllowed() : root.toggle() }
+    onPressed: function(mouseButton) {
+      if (root.popupOpen || root.asking || mouseButton === Qt.RightButton) root.ask()
+      else root.toggle()
+    }
+  }
+
+  PopupCard {
+    id: popup
+    anchorItem: root
+    bar: root.bar
+    owner: root
+    open: root.popupOpen
+    contentWidth: popup.fittedContentWidth(Style.space(320))
+    contentHeight: popup.fittedContentHeight(column.implicitHeight)
+
+    Column {
+      id: column
+      width: parent.width
+      spacing: Style.space(10)
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        text: strings.t("card.title").arg(Track.plain(root.askName))
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.subtitle
+        font.bold: true
+      }
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        text: strings.t("card.text")
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+      }
+      Row {
+        spacing: Style.space(8)
+        Button {
+          bordered: true
+          focusable: true
+          foreground: Commons.Color.popups.text
+          selected: Track.has(root.extraPlayers, { identity: root.askName })
+          text: strings.t("card.always")
+          onClicked: root.choose(true)
+        }
+        Button {
+          bordered: true
+          focusable: true
+          foreground: Commons.Color.popups.text
+          selected: Track.has(root.ignoredPlayers, { identity: root.askName })
+          text: strings.t("card.never")
+          onClicked: root.choose(false)
+        }
+      }
+    }
   }
 }

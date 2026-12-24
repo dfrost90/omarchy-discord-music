@@ -29,9 +29,10 @@ Then:
 - **Click the icon** to start or stop sharing. The choice is remembered as this
   widget's `sharing` option in `~/.config/omarchy/shell.json` (the same thing
   `omarchy bar set` writes). The plugin changes no other configuration.
-- **Right-click the icon** when its tooltip says a player is playing but not
-  shared, to always share that player (see below). Right-click again while it
-  plays to undo that.
+- **Colored icon**: something is playing that isn't clearly music, so it isn't
+  shared. Click to choose **Always share** or **Never share** for that player.
+  You're asked once per player; right-click the icon while it plays to change
+  your answer.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
 - The status shows only while something is playing and clears when you pause or
@@ -55,8 +56,8 @@ and apps not on the list.
 
 **Chromium, Chrome and other Chromium-based browsers** and their web apps don't
 report which page is playing, so they are skipped too, even on a music site. To
-share one, right-click the icon while it plays. That shares everything it plays,
-**including videos**.
+share one, click the colored icon while it plays and choose **Always share**.
+That shares everything it plays, **including videos**.
 
 ## Settings
 
@@ -65,9 +66,9 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `sharing` | `false` | Same as clicking the icon. |
-| `allow` | `[]` | Always share these players too, on top of the music rule. Right-clicking the icon edits this. |
+| `allow` | `[]` | Always share these players too, on top of the music rule. **Always share** adds to this. |
 | `players` | `[]` | Share only these players instead of the music rule above (`allow` still adds to it), e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities (see below). |
-| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players` and `allow`. |
+| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players` and `allow`. **Never share** adds to this. |
 | `applicationId` | built in | Use your own Discord application instead. |
 
 To list the identities of the players running now:

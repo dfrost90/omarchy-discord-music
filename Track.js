@@ -57,10 +57,15 @@ function skippedPlayer(players, only, ignored, allowed) {
   return null
 }
 
-// `list` with the player's name added, or removed if it was there.
-function toggled(list, identity) {
+// First playing player at all, so an earlier "never share" can be changed.
+function anyPlaying(players) {
+  return (players || []).find(function(p) { return p && p.isPlaying && p.identity }) || null
+}
+
+// `list` with the player's name in it once, or not at all.
+function withName(list, identity, included) {
   var rest = (list || []).filter(function(n) { return String(n).toLowerCase() !== identity.toLowerCase() })
-  return rest.length < (list || []).length ? rest : rest.concat([identity])
+  return included ? rest.concat([identity]) : rest
 }
 
 // Thumbnail for a YouTube / YouTube Music page, or "". Its address is fixed per

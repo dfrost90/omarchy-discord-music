@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, toggled }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, anyPlaying, withName }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -90,6 +90,9 @@ assert.strictEqual(T.skippedPlayer([chrome], [], [], []), chrome)
 assert.strictEqual(T.skippedPlayer([chrome], [], [], ["Chromium"]), null)
 assert.strictEqual(T.skippedPlayer([chrome], [], ["Chromium"], []), null)             // ignored on purpose: no offer
 assert.strictEqual(T.skippedPlayer([Object.assign({}, chrome, { isPlaying: false })], [], [], []), null)
-assert.deepStrictEqual(T.toggled([], "Chromium"), ["Chromium"])
-assert.deepStrictEqual(T.toggled(["mpv", "chromium"], "Chromium"), ["mpv"])
+assert.strictEqual(T.anyPlaying([paused, chrome]), chrome)
+assert.strictEqual(T.anyPlaying([paused]), null)
+assert.deepStrictEqual(T.withName([], "Chromium", true), ["Chromium"])
+assert.deepStrictEqual(T.withName(["mpv", "chromium"], "Chromium", true), ["mpv", "Chromium"]) // no duplicates
+assert.deepStrictEqual(T.withName(["mpv", "chromium"], "Chromium", false), ["mpv"])
 console.log("ok")
