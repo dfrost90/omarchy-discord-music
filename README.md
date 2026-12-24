@@ -55,6 +55,8 @@ profile unasked:
   are not shared.
 - **YouTube Music as a web app** in Chromium, Chrome or Brave (its own window, as
   made with Omarchy's web app installer). Its ads aren't shared.
+  If a song you opened from a link doesn't show up, pause it and play it again:
+  YouTube Music sometimes leaves the first song out of the window title.
 - **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
   including Omaview, mpv and cliamp. cliamp's radio and other streams are asked
   about first.
