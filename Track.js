@@ -5,6 +5,10 @@ var AUDIO_FILE = /^file:\/\/.*\.(?:mp3|flac|ogg|oga|opus|m4a|aac|wav|wv|ape|alac
 var VIDEO_FILE = /^file:\/\/.*\.(?:mp4|m4v|mkv|webm|avi|mov|wmv|flv|mpe?g|ts|m2ts|3gp|ogv)$/i
 var MUSIC_SITE = /^https:\/\/(?:[a-z0-9-]+\.)*(?:music\.youtube\.com|open\.spotify\.com|soundcloud\.com|music\.apple\.com|tidal\.com|deezer\.com|bandcamp\.com|music\.amazon\.[a-z.]+|pandora\.com|music\.yandex\.[a-z]+|qobuz\.com)(?:[/?#:]|$)/
 
+// Public cover hosts. A player for a self-hosted server can put a login token in
+// its cover link, which Discord would show to others, so no other host is sent.
+var COVER_HOST = /^https:\/\/(?:i\.ytimg\.com|(?:yt3|lh3)\.googleusercontent\.com|i\.scdn\.co|(?:[a-z0-9-]+\.)+(?:spotifycdn\.com|mzstatic\.com|sndcdn\.com|dzcdn\.net|bcbits\.com)|resources\.tidal\.com|m\.media-amazon\.com|static\.qobuz\.com)\//
+
 function pageUrl(player) {
   var meta = player.metadata || {}
   return String(meta["xesam:url"] || "")
@@ -22,21 +26,41 @@ function isMusic(player) {
   return MUSIC_APP.test(name) && !VIDEO_FILE.test(url)
 }
 
-// Player whose song we share: the first playing one that isn't in `ignored`.
-// When `allowed` lists players, exactly those count; otherwise isMusic decides.
-// Names compare case-insensitively.
-function pickPlayer(players, allowed, ignored) {
-  function lower(list) { return (list || []).map(function(n) { return String(n).toLowerCase() }) }
-  var names = lower(allowed), skip = lower(ignored)
+function has(list, player) {
+  var id = String(player.identity || "").toLowerCase()
+  return (list || []).some(function(n) { return String(n).toLowerCase() === id })
+}
+
+function shared(player, only, ignored, allowed) {
+  if (has(ignored, player)) return false
+  return has(allowed, player) || ((only || []).length ? has(only, player) : isMusic(player))
+}
+
+// Player whose song we share: the first playing one that qualifies. `ignored`
+// always wins; `allowed` adds to the default rule, or to `only`, which replaces
+// that rule when it lists players. Names compare case-insensitively.
+function pickPlayer(players, only, ignored, allowed) {
   for (var i = 0; i < (players || []).length; i++) {
     var p = players[i]
-    if (!p || !p.isPlaying) continue
-    var id = String(p.identity || "").toLowerCase()
-    if (skip.indexOf(id) >= 0) continue
-    if (names.length ? names.indexOf(id) < 0 : !isMusic(p)) continue
-    return p
+    if (p && p.isPlaying && shared(p, only, ignored, allowed)) return p
   }
   return null
+}
+
+// First playing player the rule skips, to offer allowing it. Ignored ones were
+// the user's choice, so they aren't offered.
+function skippedPlayer(players, only, ignored, allowed) {
+  for (var i = 0; i < (players || []).length; i++) {
+    var p = players[i]
+    if (p && p.isPlaying && p.identity && !has(ignored, p) && !shared(p, only, ignored, allowed)) return p
+  }
+  return null
+}
+
+// `list` with the player's name added, or removed if it was there.
+function toggled(list, identity) {
+  var rest = (list || []).filter(function(n) { return String(n).toLowerCase() !== identity.toLowerCase() })
+  return rest.length < (list || []).length ? rest : rest.concat([identity])
 }
 
 // Thumbnail for a YouTube / YouTube Music page, or "". Its address is fixed per
@@ -46,11 +70,10 @@ function youtubeThumb(url) {
   return m ? "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg" : ""
 }
 
-// Cover the player gives if Discord can load it, else a YouTube thumbnail.
+// Cover the player gives if it's on a public host, else a YouTube thumbnail or "".
 function coverUrl(player) {
   var art = String(player.trackArtUrl || "")
-  if (/^https:\/\//.test(art)) return art
-  return youtubeThumb(pageUrl(player)) || art
+  return COVER_HOST.test(art) ? art : youtubeThumb(pageUrl(player))
 }
 
 // What the helper sends to Discord, or null to clear. `now` in ms.

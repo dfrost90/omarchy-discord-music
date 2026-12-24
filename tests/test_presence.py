@@ -198,6 +198,29 @@ class EndToEnd(unittest.TestCase):
         os.close(fd)
         self.assertIsNone(presence.take_lock({}))
 
+    def test_dropped_connections_are_not_retried_in_a_loop(self):
+        tmp = tempfile.mkdtemp()
+        server = socket.socket(socket.AF_UNIX)
+        server.bind(os.path.join(tmp, "discord-ipc-0"))
+        server.listen(5)
+        accepted = []
+
+        def serve():  # accepts, says READY, hangs up
+            while True:
+                conn, _ = server.accept()
+                accepted.append(1)
+                conn.recv(4096)
+                conn.sendall(presence.frame(1, {"evt": "READY"}))
+                conn.close()
+
+        threading.Thread(target=serve, daemon=True).start()
+        proc = run_helper(tmp)
+        time.sleep(presence.RETRY_SECONDS + 2)
+        self.assertEqual(len(accepted), 2)  # once at start, once after the wait
+        proc.stdin.close()
+        self.assertEqual(proc.wait(10), 0)
+        proc.stdout.close()
+
     def test_waits_without_discord(self):
         tmp = tempfile.mkdtemp()
         proc = run_helper(tmp)

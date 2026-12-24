@@ -29,6 +29,9 @@ Then:
 - **Click the icon** to start or stop sharing. The choice is remembered as this
   widget's `sharing` option in `~/.config/omarchy/shell.json` (the same thing
   `omarchy bar set` writes). The plugin changes no other configuration.
+- **Right-click the icon** when its tooltip says a player is playing but not
+  shared, to always share that player (see below). Right-click again while it
+  plays to undo that.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
 - The status shows only while something is playing and clears when you pause or
@@ -39,22 +42,21 @@ Then:
 By default only playback that is clearly music, so nothing else reaches your
 profile unasked:
 
-- **Music sites** in any browser or web app: YouTube Music, Spotify, SoundCloud,
-  Apple Music, Tidal, Deezer, Bandcamp, Amazon Music, Pandora, Qobuz and Yandex
+- **Music sites** in browsers that report the page address, such as Firefox:
+  YouTube Music, Spotify, SoundCloud, Apple Music, Tidal, Deezer, Bandcamp, Amazon Music, Pandora, Qobuz and Yandex
   Music. Regular YouTube and other tabs are not shared.
 - **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
   including Omaview and mpv.
 - **Music apps**: Spotify, Rhythmbox, Strawberry, Elisa, Lollypop, Amberol,
   Audacious, cmus, MPD, ncspot, Cider, Feishin, Supersonic and similar.
 
-Everything else is skipped: other browser tabs, browsers that don't report the
-page address (some Chromium-based web apps), video players, local video files,
-and apps not on the list. To share one of those, name it in `players`, for
-example:
+Everything else is skipped: other browser tabs, video players, local video files
+and apps not on the list.
 
-```bash
-omarchy bar set io.github.dfrost90.discord-music players '["Chromium"]' --json
-```
+**Chromium, Chrome and other Chromium-based browsers** and their web apps don't
+report which page is playing, so they are skipped too, even on a music site. To
+share one, right-click the icon while it plays. That shares everything it plays,
+**including videos**.
 
 ## Settings
 
@@ -63,8 +65,9 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `sharing` | `false` | Same as clicking the icon. |
-| `players` | `[]` | Share exactly these players instead of the music rule above, e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities (see below). |
-| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players`. |
+| `allow` | `[]` | Always share these players too, on top of the music rule. Right-clicking the icon edits this. |
+| `players` | `[]` | Share only these players instead of the music rule above (`allow` still adds to it), e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities (see below). |
+| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players` and `allow`. |
 | `applicationId` | built in | Use your own Discord application instead. |
 
 To list the identities of the players running now:
@@ -91,8 +94,11 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 - The helper connects only to Discord's socket in your private runtime
   directory (`$XDG_RUNTIME_DIR`), and only after checking that the socket and
   the program behind it belong to your own account.
-- Covers: when a player gives an online cover, or the song is on YouTube Music,
-  Discord loads the image itself (for YouTube, the thumbnail at `i.ytimg.com`).
+- Covers: when a player gives a cover on a known public host (Spotify, Apple,
+  YouTube and similar), or reports a YouTube video's address, Discord loads the
+  image itself (for YouTube, the thumbnail at `i.ytimg.com`). Cover links to any
+  other host, such as your own music server, are never sent, since they can
+  contain a login.
   The plugin makes no request of its own. Songs without one show the "Music"
   app icon.
 

@@ -241,8 +241,8 @@ def main(argv):
         elif not discord.sock and now >= next_try:
             if discord.connect():
                 sent, dirty = None, True
-            else:
-                next_try = now + RETRY_SECONDS
+            # Also after success, so a Discord that keeps hanging up isn't retried in a loop.
+            next_try = time.monotonic() + RETRY_SECONDS
         if lock is not None:
             new_status = "connected" if discord.sock else "waiting"
         if new_status != status:
@@ -261,7 +261,6 @@ def main(argv):
         ready, _, _ = select.select(readers, [], [], timeout)
 
         if discord.sock and discord.sock in ready and not discord.drain():
-            next_try = 0.0  # reconnect right away
             continue
         if stdin_fd in ready:
             chunk = os.read(stdin_fd, 65536)

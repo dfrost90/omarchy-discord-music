@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, toggled }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -22,7 +22,7 @@ assert.strictEqual(T.pickPlayer([spotify, ff], ["Spotify", "Mozilla firefox"], [
 assert.strictEqual(T.pickPlayer([spotify], [], undefined), spotify)
 
 const p = T.payload(ff, 100000)
-assert.deepStrictEqual(p, { title: "Song", artist: "Band", album: "LP", art: "file:///x.png", start: 70000, end: 270000 })
+assert.deepStrictEqual(p, { title: "Song", artist: "Band", album: "LP", art: "", start: 70000, end: 270000 })
 assert.strictEqual(T.payload(Object.assign({}, ff, { lengthSupported: false }), 100000).end, 0)
 assert.strictEqual(T.payload(Object.assign({}, ff, { trackTitle: "" }), 0), null)
 assert.strictEqual(T.payload(null, 0), null)
@@ -44,7 +44,7 @@ assert.strictEqual(T.youtubeThumb("https://music.youtube.com/watch?v=AeedWEyMYYo
 assert.strictEqual(T.youtubeThumb(undefined), "")
 const yt = Object.assign({}, ff, { metadata: { "xesam:url": "https://music.youtube.com/watch?v=AeedWEyMYYo" } })
 assert.strictEqual(T.payload(yt, 0).art, thumb)
-assert.strictEqual(T.payload(Object.assign({}, yt, { trackArtUrl: "https://lh3.example/c.jpg" }), 0).art, "https://lh3.example/c.jpg")
+assert.strictEqual(T.payload(Object.assign({}, yt, { trackArtUrl: "https://lh3.googleusercontent.com/c.jpg" }), 0).art, "https://lh3.googleusercontent.com/c.jpg")
 // default music rule: only what is clearly music
 const page = (url, extra) => Object.assign({ identity: "Mozilla firefox", isPlaying: true, trackTitle: "X", trackAlbum: "" }, extra || {}, { metadata: { "xesam:url": url } })
 assert.strictEqual(T.isMusic(page("https://music.youtube.com/watch?v=AeedWEyMYYo")), true)
@@ -71,4 +71,25 @@ assert.strictEqual(T.isMusic(omaview("file:///home/u/Music/song.flac")), true)
 assert.strictEqual(T.isMusic(omaview("file:///home/u/Videos/clip.MKV")), false)
 assert.strictEqual(T.isMusic({ identity: "mpv", metadata: { "xesam:url": "file:///m/a.opus" } }), true)
 assert.strictEqual(T.isMusic(omaview("")), false)
+// covers: only public music hosts, never a private server's link
+const art = (url) => T.payload(Object.assign({}, ff, { trackArtUrl: url }), 0).art
+assert.strictEqual(art("https://i.scdn.co/image/abc"), "https://i.scdn.co/image/abc")
+assert.strictEqual(art("https://is1-ssl.mzstatic.com/image/a.jpg"), "https://is1-ssl.mzstatic.com/image/a.jpg")
+for (const bad of ["https://music.example.org/rest/getCoverArt?u=me&t=TOKEN&s=SALT", "https://i.scdn.co.evil.example/a",
+  "https://me:pw@i.scdn.co/a", "https://i.scdn.co:8443/a", "https://evili.scdn.co.uk/a", "http://i.scdn.co/a", "file:///x.png"])
+  assert.strictEqual(art(bad), "", bad)
+
+// players the rule skips can be allowed on top of it
+const chrome = { identity: "Chromium", isPlaying: true, trackTitle: "Clip" }
+assert.strictEqual(T.pickPlayer([chrome], [], [], ["chromium"]), chrome)
+assert.strictEqual(T.pickPlayer([chrome, spotify], [], [], ["Other"]), spotify)       // the rule still applies
+assert.strictEqual(T.pickPlayer([spotify], [], [], ["Chromium"]), spotify)
+assert.strictEqual(T.pickPlayer([chrome], ["Spotify"], [], ["Chromium"]), chrome)     // also on top of `players`
+assert.strictEqual(T.pickPlayer([chrome], [], ["Chromium"], ["Chromium"]), null)      // ignore wins
+assert.strictEqual(T.skippedPlayer([chrome], [], [], []), chrome)
+assert.strictEqual(T.skippedPlayer([chrome], [], [], ["Chromium"]), null)
+assert.strictEqual(T.skippedPlayer([chrome], [], ["Chromium"], []), null)             // ignored on purpose: no offer
+assert.strictEqual(T.skippedPlayer([Object.assign({}, chrome, { isPlaying: false })], [], [], []), null)
+assert.deepStrictEqual(T.toggled([], "Chromium"), ["Chromium"])
+assert.deepStrictEqual(T.toggled(["mpv", "chromium"], "Chromium"), ["mpv"])
 console.log("ok")

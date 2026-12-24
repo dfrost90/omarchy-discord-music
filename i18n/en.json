@@ -1,6 +1,7 @@
 {
   "tooltip.song": "%1",
   "tooltip.idle": "Discord Music",
+  "tooltip.skipped": "%1 is playing, not shared. Right-click to always share it",
   "tooltip.waiting": "Waiting for Discord",
   "tooltip.off": "Sharing off",
   "tooltip.firstRun": "Click to share your music on Discord",

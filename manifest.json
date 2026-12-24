@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.dfrost90.discord-music",
   "name": "Discord Music Status",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "author": "dfrost",
   "license": "MIT",
   "description": "Shows the music you're playing as your Discord status. Off until you click it; no extra software needed.",

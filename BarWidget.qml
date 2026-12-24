@@ -24,12 +24,15 @@ BarWidget {
   // Off until the user chooses; `chosen` tells a first run from "turned off".
   readonly property bool chosen: setting("sharing", null) !== null
   readonly property bool sharing: setting("sharing", false) === true
-  readonly property var allowedPlayers: setting("players", [])
+  readonly property var onlyPlayers: setting("players", [])
   readonly property var ignoredPlayers: setting("ignore", [])
+  readonly property var extraPlayers: setting("allow", [])
   readonly property bool configured: /^[0-9]{5,25}$/.test(applicationId)
 
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, ""))
-  readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], allowedPlayers, ignoredPlayers)
+  readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers)
+  // Playing but not shared; the tooltip offers it and a right-click allows it.
+  readonly property var skipped: player ? null : Track.skippedPlayer(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers)
   property bool connected: false
   property var sent: null
 
@@ -45,6 +48,14 @@ BarWidget {
 
   function toggle() {
     if (root.bar) root.bar.run("omarchy bar set " + root.moduleName + " sharing " + (root.sharing ? "false" : "true") + " --json")
+  }
+
+  // Always share the skipped player, or stop always sharing the current one.
+  function toggleAllowed() {
+    var target = root.skipped || (root.player && Track.has(root.extraPlayers, root.player) ? root.player : null)
+    if (!root.bar || !root.sharing || !target) return
+    var list = JSON.stringify(Track.toggled(root.extraPlayers, String(target.identity)))
+    root.bar.run("omarchy bar set " + root.moduleName + " allow " + Util.shellQuote(list) + " --json")
   }
 
   onPlayerChanged: push(false)
@@ -67,7 +78,7 @@ BarWidget {
   Process {
     id: helperProc
     command: ["python3", "-I", root.helper, root.applicationId]
-    running: root.sharing && root.configured
+    running: root.sharing && root.configured && !restart.running
     stdinEnabled: true
     stdout: SplitParser {
       // "standby": this screen's copy defers to another bar's copy, which is sharing.
@@ -76,9 +87,12 @@ BarWidget {
     stderr: SplitParser { onRead: function(line) { console.warn("discord-music:", line) } }
     onRunningChanged: {
       root.connected = false
+      if (!running && root.sharing && root.configured) restart.start() // it died
       if (running) { root.sent = null; root.push(true) }
     }
   }
+
+  Timer { id: restart; interval: 5000 }
 
   WidgetButton {
     id: button
@@ -90,7 +104,8 @@ BarWidget {
       : !root.sharing ? strings.t(root.chosen ? "tooltip.off" : "tooltip.firstRun")
       : !root.connected ? strings.t("tooltip.waiting")
       : root.sent ? strings.t("tooltip.song").arg(Track.plain(root.sent.artist ? root.sent.artist + " – " + root.sent.title : root.sent.title))
+      : root.skipped ? strings.t("tooltip.skipped").arg(Track.plain(root.skipped.identity))
       : strings.t("tooltip.idle")
-    onPressed: function(mouseButton) { root.toggle() }
+    onPressed: function(mouseButton) { mouseButton === Qt.RightButton ? root.toggleAllowed() : root.toggle() }
   }
 }
