@@ -38,6 +38,9 @@ Then:
   Discord isn't running. Hover for details.
 - **Several players at once**: the one you started last is shared. When it
   stops, the status goes back to another one that's still playing.
+- Songs from YouTube Music in browsers that report the page address, such as
+  Firefox, get a **Listen on YouTube Music** button. Discord shows it to others,
+  not on your own profile.
 - The status shows only while something is playing and clears when you pause or
   stop sharing.
 
@@ -50,6 +53,8 @@ profile unasked:
   YouTube Music, Spotify, SoundCloud, Apple Music, Tidal, Deezer, Bandcamp,
   Amazon Music, Pandora, Qobuz and Yandex Music. Regular YouTube and other tabs
   are not shared.
+- **YouTube Music as a web app** in Chromium, Chrome or Brave (its own window, as
+  made with Omarchy's web app installer). Its ads aren't shared.
 - **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
   including Omaview, mpv and cliamp. cliamp's radio and other streams are asked
   about first.
@@ -59,9 +64,9 @@ profile unasked:
 Everything else is skipped: other browser tabs, video players, local video files
 and apps not on the list.
 
-**Chromium, Chrome and other Chromium-based browsers** and their web apps don't
-report which page is playing, so they are skipped too, even on a music site. To
-share one, click the colored icon while it plays and choose **Always share**.
+**Chromium, Chrome and other Chromium-based browsers** don't report which page is
+playing. YouTube Music in its own web app window is recognized by that window's
+title; everything else in them is skipped, even on a music site. To share the rest, click the colored icon while it plays and choose **Always share**.
 That shares everything it plays, **including videos**.
 
 ## Settings
@@ -96,8 +101,12 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 - Nothing is shared until you click the icon, and by default only music (see
   above). Any other player is shared only if you choose **Always share** for it
   or list it in the settings.
-- The song's title, artist, album, cover address and position go only to the
+- The song's title, artist, album, cover address, YouTube Music link and position go only to the
   Discord app on your computer, which shows them on your profile.
+- The link holds only the song's public video ID, never the playlist or anything
+  else in the page's address.
+- Window titles are read only to recognize YouTube Music's web app window. They
+  are not stored or sent.
 - The helper connects only to Discord's socket in your private runtime
   directory (`$XDG_RUNTIME_DIR`), and only after checking that the socket and
   the program behind it belong to your own account.

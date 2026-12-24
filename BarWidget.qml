@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Wayland
 import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
@@ -34,9 +35,11 @@ BarWidget {
   property var latest: [] // D-Bus names, most recently started first
   property var stoppedAt: ({})
   readonly property var players: Track.byLatest(Mpris.players ? Mpris.players.values : [], latest)
-  readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers)
+  // Read only to recognize YouTube Music's own web app window; never sent anywhere.
+  readonly property var windows: ToplevelManager.toplevels.values.map(function(w) { return { appId: w.appId, title: w.title } })
+  readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
   // Playing but neither shared nor refused: the icon changes color to ask about it.
-  readonly property var skipped: player ? null : Track.skippedPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers)
+  readonly property var skipped: player ? null : Track.skippedPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
   readonly property bool asking: sharing && connected && skipped !== null
   property bool popupOpen: false
   property string askName: "" // kept while the card is open, even if playback stops

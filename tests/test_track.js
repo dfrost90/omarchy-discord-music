@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, anyPlaying, withName, byLatest, started }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, anyPlaying, withName, byLatest, started, musicLink }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -22,7 +22,7 @@ assert.strictEqual(T.pickPlayer([spotify, ff], ["Spotify", "Mozilla firefox"], [
 assert.strictEqual(T.pickPlayer([spotify], [], undefined), spotify)
 
 const p = T.payload(ff, 100000)
-assert.deepStrictEqual(p, { title: "Song", artist: "Band", album: "LP", art: "", start: 70000, end: 270000 })
+assert.deepStrictEqual(p, { title: "Song", artist: "Band", album: "LP", art: "", link: "", start: 70000, end: 270000 })
 assert.strictEqual(T.payload(Object.assign({}, ff, { lengthSupported: false }), 100000).end, 0)
 assert.strictEqual(T.payload(Object.assign({}, ff, { trackTitle: "" }), 0), null)
 assert.strictEqual(T.payload(null, 0), null)
@@ -142,4 +142,39 @@ assert.strictEqual(T.isMusic(cliamp("/home/u/Videos/clip.mp4")), false)
 assert.strictEqual(T.isMusic(cliamp("https://radio.example/song.flac")), false)
 assert.strictEqual(T.isMusic(cliamp("https://www.youtube.com/watch?v=AeedWEyMYYo")), false)
 assert.strictEqual(T.isMusic({ identity: "Strawberry", metadata: { "xesam:url": "/v/clip.mp4" } }), false)
+
+// YouTube Music as a Chromium web app: recognized by its window, whose title names the song only while it plays
+const app = (extra) => Object.assign({ identity: "Chromium", dbusName: "org.mpris.MediaPlayer2.chromium.instance42", isPlaying: true, trackTitle: "Lose Control", metadata: {} }, extra || {})
+const win = (title, appId) => [{ appId: appId || "chrome-music.youtube.com__watch-Default", title: title }]
+const song = win("Lose Control | YouTube Music")
+assert.strictEqual(T.isMusic(app(), song), true)
+assert.strictEqual(T.isMusic(app({ trackTitle: "Lose  Control " }), song), true)
+assert.strictEqual(T.isMusic(app(), win("YouTube Music")), false)                                   // ad, or paused
+assert.strictEqual(T.isMusic(app({ trackTitle: "" }), win(" | YouTube Music")), false)
+assert.strictEqual(T.isMusic(app({ trackTitle: "Me at the zoo" }), song), false)                    // another tab plays
+assert.strictEqual(T.isMusic(app(), win("Lose Control | YouTube Music", "chromium")), false)        // any page can have that title
+for (const id of ["chrome-www.youtube.com__watch-Default", "chrome-music.youtube.com.evil.example__-Default", "chrome-evil.example__music.youtube.com__-Default", "x-chrome-music.youtube.com__-Default"])
+  assert.strictEqual(T.isMusic(app(), win("Lose Control | YouTube Music", id)), false, id)
+const brave = app({ identity: "Brave", dbusName: "org.mpris.MediaPlayer2.brave.instance7" })
+assert.strictEqual(T.isMusic(brave, song), false)                                                   // the other browser's window
+assert.strictEqual(T.isMusic(brave, win("Lose Control | YouTube Music", "brave-music.youtube.com__-Default")), true)
+assert.strictEqual(T.isMusic(app({ dbusName: "org.mpris.MediaPlayer2.mpv" }), song), false)
+assert.strictEqual(T.isMusic(app({ metadata: { "xesam:url": "https://www.youtube.com/watch?v=a" } }), song), false) // a page address wins
+assert.strictEqual(T.pickPlayer([app()], [], [], [], song).identity, "Chromium")
+assert.strictEqual(T.pickPlayer([app()], [], ["Chromium"], [], song), null)                         // ignore still wins
+assert.strictEqual(T.skippedPlayer([app()], [], [], [], win("YouTube Music")), null)                // no question during ads
+assert.strictEqual(T.skippedPlayer([app()], [], [], [], win("Clip", "chromium")).identity, "Chromium")
+// button link: YouTube Music songs only, nothing but the video ID
+const link = "https://music.youtube.com/watch?v=AeedWEyMYYo"
+assert.strictEqual(T.musicLink(link + "&list=PRIVATE&si=TRACK"), link)
+assert.strictEqual(T.musicLink("https://music.youtube.com/watch?list=PRIVATE&v=AeedWEyMYYo"), link)
+for (const url of ["https://www.youtube.com/watch?v=AeedWEyMYYo", "https://music.youtube.com/playlist?list=PL1", "https://music.youtube.com@evil.example/watch?v=AeedWEyMYYo", link + "X", undefined])
+  assert.strictEqual(T.musicLink(url), "", url)
+assert.strictEqual(T.payload(yt, 0).link, link)
+// translations: only known texts, with the same placeholders as English
+const i18n = path.join(__dirname, "..", "i18n"), read = (f) => JSON.parse(fs.readFileSync(path.join(i18n, f), "utf8")), en = read("en.json")
+for (const file of fs.readdirSync(i18n)) for (const [key, text] of Object.entries(read(file))) {
+  assert.ok(key in en && text, file + " " + key)
+  assert.strictEqual(text.split("%1").length, en[key].split("%1").length, file + " " + key)
+}
 console.log("ok")

@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 speelt, maar wordt niet gedeeld. Klik om te kiezen",
+  "tooltip.waiting": "Wachten op Discord",
+  "tooltip.off": "Delen staat uit",
+  "tooltip.firstRun": "Klik om je muziek op Discord te delen",
+  "tooltip.noApp": "Discord-applicatie-ID ontbreekt",
+  "card.title": "%1 delen op Discord?",
+  "card.text": "Altijd delen toont alles wat het afspeelt op je profiel, ook video’s.",
+  "card.always": "Altijd delen",
+  "card.never": "Nooit delen"
+}

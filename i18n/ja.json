@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 を再生中（未共有）。クリックして選択",
+  "tooltip.waiting": "Discord を待っています",
+  "tooltip.off": "共有オフ",
+  "tooltip.firstRun": "クリックして Discord で音楽を共有",
+  "tooltip.noApp": "Discord アプリケーション ID がありません",
+  "card.title": "%1 を Discord で共有しますか？",
+  "card.text": "常に共有すると、動画を含め再生中のすべてがプロフィールに表示されます。",
+  "card.always": "常に共有",
+  "card.never": "共有しない"
+}

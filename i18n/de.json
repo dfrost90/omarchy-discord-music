@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 läuft, wird aber nicht geteilt. Zum Auswählen klicken",
+  "tooltip.waiting": "Warten auf Discord",
+  "tooltip.off": "Teilen ist aus",
+  "tooltip.firstRun": "Klicken, um deine Musik auf Discord zu teilen",
+  "tooltip.noApp": "Discord-Anwendungs-ID fehlt",
+  "card.title": "%1 auf Discord teilen?",
+  "card.text": "Bei „Immer teilen“ erscheint alles, was darin läuft, in deinem Profil, auch Videos.",
+  "card.always": "Immer teilen",
+  "card.never": "Nie teilen"
+}

@@ -49,14 +49,39 @@ function isMusicSite(url) {
   return MUSIC_HOSTS.indexOf(host) >= 0 || /^[a-z0-9-]+\.bandcamp\.com$/.test(host)
 }
 
+// YouTube Music web app windows of the player's own browser. Chromium browsers name
+// such a window after the site it was opened for; `windows` holds { appId, title }.
+function musicWindows(player, windows) {
+  var m = /^org\.mpris\.MediaPlayer2\.(chromium|chrome|brave)\.instance[0-9]+$/.exec(String(player.dbusName || ""))
+  if (!m) return []
+  var prefix = (m[1] === "brave" ? "brave" : "chrome") + "-music.youtube.com__"
+  return (windows || []).filter(function(w) { return w && String(w.appId || "").indexOf(prefix) === 0 })
+}
+
+function squeeze(text) {
+  return String(text || "").replace(/\s+/g, " ").trim()
+}
+
+// Whether one of those windows is what's playing. Its title is "Song | YouTube Music"
+// only while that song plays, and just "YouTube Music" when paused or during an ad,
+// so other tabs and ads don't match.
+function isMusicWindow(player, windows) {
+  var title = squeeze(player.trackTitle)
+  return title !== "" && musicWindows(player, windows).some(function(w) {
+    return squeeze(w.title) === title + " | YouTube Music"
+  })
+}
+
 // Default rule: share only playback that is clearly music, so nothing else
 // reaches the user's profile unasked. Music is a music site's page, a local
-// audio file, or a known music app (unless it reports a video file).
+// audio file, a known music app (unless it reports a video file), or the song a
+// YouTube Music web app window names.
 // Everything else (other browser tabs, browsers that give no page address,
 // video players, unknown apps) is skipped until the user allows that player.
-function isMusic(player) {
+function isMusic(player, windows) {
   var url = pageUrl(player)
   if (isMusicSite(url) || AUDIO_FILE.test(url)) return true
+  if (!url && isMusicWindow(player, windows)) return true
   var name = (String(player.identity || "") + " " + String(player.desktopEntry || "")).toLowerCase()
   return MUSIC_APP.test(name) && !VIDEO_FILE.test(url)
 }
@@ -72,9 +97,9 @@ function has(list, player) {
   return names(list).some(function(n) { return String(n).toLowerCase() === id })
 }
 
-function shared(player, only, ignored, allowed) {
+function shared(player, only, ignored, allowed, windows) {
   if (has(ignored, player)) return false
-  return has(allowed, player) || (names(only).length ? has(only, player) : isMusic(player))
+  return has(allowed, player) || (names(only).length ? has(only, player) : isMusic(player, windows))
 }
 
 // Players with the most recently started first; `latest` holds their D-Bus names
@@ -94,20 +119,22 @@ function started(latest, name, stoppedFor) {
 // Player whose song we share: the first playing one that qualifies. `ignored`
 // always wins; `allowed` adds to the default rule, or to `only`, which replaces
 // that rule when it lists players. Names compare case-insensitively.
-function pickPlayer(players, only, ignored, allowed) {
+function pickPlayer(players, only, ignored, allowed, windows) {
   for (var i = 0; i < (players || []).length; i++) {
     var p = players[i]
-    if (p && p.isPlaying && shared(p, only, ignored, allowed)) return p
+    if (p && p.isPlaying && shared(p, only, ignored, allowed, windows)) return p
   }
   return null
 }
 
 // First playing player the rule skips, to offer allowing it. Ignored ones were
-// the user's choice, so they aren't offered.
-function skippedPlayer(players, only, ignored, allowed) {
+// the user's choice, so they aren't offered. Neither is a browser with a YouTube Music
+// window open: its songs are shared already, and its ads shouldn't raise the question.
+function skippedPlayer(players, only, ignored, allowed, windows) {
   for (var i = 0; i < (players || []).length; i++) {
     var p = players[i]
-    if (p && p.isPlaying && p.identity && !has(ignored, p) && !shared(p, only, ignored, allowed)) return p
+    if (p && p.isPlaying && p.identity && !has(ignored, p) && !shared(p, only, ignored, allowed, windows)
+        && !musicWindows(p, windows).length) return p
   }
   return null
 }
@@ -130,6 +157,13 @@ function youtubeThumb(url) {
   return m ? "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg" : ""
 }
 
+// Public YouTube Music page of the song, for the button on the status, or "". Built
+// from the video ID alone, so nothing else in the address (playlist, account) is sent.
+function musicLink(url) {
+  var m = /^https:\/\/music\.youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(String(url || ""))
+  return m ? "https://music.youtube.com/watch?v=" + m[1] : ""
+}
+
 // Cover the player gives if it's a known public one, else a YouTube thumbnail or "".
 function coverUrl(player) {
   var art = String(player.trackArtUrl || "")
@@ -146,6 +180,7 @@ function payload(player, now) {
     artist: String(player.trackArtist || ""),
     album: String(player.trackAlbum || ""),
     art: coverUrl(player),
+    link: musicLink(pageUrl(player)),
     start: start,
     end: player.lengthSupported && length > 0 ? start + Math.round(length * 1000) : 0
   }
@@ -155,7 +190,7 @@ function payload(player, now) {
 function changed(sent, next) {
   if (!sent || !next) return sent !== next
   return sent.title !== next.title || sent.artist !== next.artist || sent.album !== next.album
-    || sent.art !== next.art || Math.abs(sent.start - next.start) > 3000
+    || sent.art !== next.art || sent.link !== next.link || Math.abs(sent.start - next.start) > 3000
 }
 
 // Untrusted text for the tooltip: no markup, bounded.

@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 çalıyor, paylaşılmıyor. Seçmek için tıklayın",
+  "tooltip.waiting": "Discord bekleniyor",
+  "tooltip.off": "Paylaşım kapalı",
+  "tooltip.firstRun": "Müziğinizi Discord’da paylaşmak için tıklayın",
+  "tooltip.noApp": "Discord uygulama kimliği eksik",
+  "card.title": "%1 Discord’da paylaşılsın mı?",
+  "card.text": "Her zaman paylaşmak, videolar dahil çaldığı her şeyi profilinizde gösterir.",
+  "card.always": "Her zaman paylaş",
+  "card.never": "Asla paylaşma"
+}

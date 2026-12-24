@@ -43,6 +43,14 @@ class Activity(unittest.TestCase):
         self.assertNotIn("assets", presence.build_activity({"title": "T", "art": "https://" + "a" * 300}))
 
 
+    def test_button_only_for_a_plain_youtube_music_link(self):
+        link = "https://music.youtube.com/watch?v=AeedWEyMYYo"
+        self.assertEqual(presence.build_activity({"title": "T2", "link": link})["buttons"],
+                         [{"label": "Listen on YouTube Music", "url": link}])
+        for bad in (None, "", link + "&list=x", link + "\n", "https://evil.example/", "http" + link[5:]):
+            self.assertNotIn("buttons", presence.build_activity({"title": "T2", "link": bad}))
+
+
 class SocketTrust(unittest.TestCase):
     def test_only_private_runtime_dir(self):
         paths = list(presence.socket_paths({"XDG_RUNTIME_DIR": "/run/user/1000", "TMPDIR": "/tmp"}))

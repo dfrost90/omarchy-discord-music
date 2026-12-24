@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 spiller, men deles ikke. Klik for at vælge",
+  "tooltip.waiting": "Venter på Discord",
+  "tooltip.off": "Deling slået fra",
+  "tooltip.firstRun": "Klik for at dele din musik på Discord",
+  "tooltip.noApp": "Discord-app-id mangler",
+  "card.title": "Del %1 på Discord?",
+  "card.text": "Del altid viser alt, hvad den afspiller, på din profil, også videoer.",
+  "card.always": "Del altid",
+  "card.never": "Del aldrig"
+}

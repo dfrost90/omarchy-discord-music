@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 正在播放，未分享。点击选择",
+  "tooltip.waiting": "正在等待 Discord",
+  "tooltip.off": "分享已关闭",
+  "tooltip.firstRun": "点击即可在 Discord 上分享你的音乐",
+  "tooltip.noApp": "缺少 Discord 应用 ID",
+  "card.title": "在 Discord 上分享 %1？",
+  "card.text": "始终分享会在你的个人资料中显示它播放的所有内容，包括视频。",
+  "card.always": "始终分享",
+  "card.never": "从不分享"
+}

@@ -2,7 +2,7 @@
 """Sends the playing song to the local Discord client as a "Listening to" activity.
 
 Reads one JSON object per line on stdin, from the bar widget:
-  {"track": {"title", "artist", "album", "art", "start", "end"}}   (ms epoch times)
+  {"track": {"title", "artist", "album", "art", "link", "start", "end"}}   (ms epoch times)
   {"track": null}                                                   (clear)
 Writes one status word per line on stdout: "connected", "waiting", or
 "standby" when another copy (the same widget on another screen's bar) is the
@@ -17,6 +17,7 @@ the same user.
 import fcntl
 import json
 import os
+import re
 import select
 import socket
 import stat
@@ -32,6 +33,7 @@ HANDSHAKE_TIMEOUT = 5.0  # waiting for Discord's READY
 MIN_SEND_GAP = 4.1       # Discord allows 5 activity updates per 20 s
 MAX_FRAME = 64 * 1024
 FIELD_MAX = 128
+MUSIC_LINK = re.compile(r"https://music\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}")
 
 
 def frame(op, payload):
@@ -102,6 +104,9 @@ def build_activity(track):
         activity["assets"] = {"large_image": art}
         if field(track.get("album")):
             activity["assets"]["large_text"] = field(track["album"])
+    link = str(track.get("link") or "")
+    if MUSIC_LINK.fullmatch(link):
+        activity["buttons"] = [{"label": "Listen on YouTube Music", "url": link}]
     start, end = track.get("start"), track.get("end")
     if isinstance(start, (int, float)) and start > 0:
         stamps = {"start": int(start)}

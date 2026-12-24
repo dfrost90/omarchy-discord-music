@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 odtwarza, ale nie jest udostępniane. Kliknij, aby wybrać",
+  "tooltip.waiting": "Oczekiwanie na Discord",
+  "tooltip.off": "Udostępnianie wyłączone",
+  "tooltip.firstRun": "Kliknij, aby udostępniać muzykę na Discordzie",
+  "tooltip.noApp": "Brak identyfikatora aplikacji Discord",
+  "card.title": "Udostępniać %1 na Discordzie?",
+  "card.text": "Udostępnianie zawsze pokazuje na profilu wszystko, co jest odtwarzane, także filmy.",
+  "card.always": "Zawsze udostępniaj",
+  "card.never": "Nigdy nie udostępniaj"
+}

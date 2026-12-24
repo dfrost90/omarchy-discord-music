@@ -1,0 +1,11 @@
+{
+  "tooltip.skipped": "%1 è in riproduzione, ma non condiviso. Fai clic per scegliere",
+  "tooltip.waiting": "In attesa di Discord",
+  "tooltip.off": "Condivisione disattivata",
+  "tooltip.firstRun": "Fai clic per condividere la tua musica su Discord",
+  "tooltip.noApp": "ID applicazione Discord mancante",
+  "card.title": "Condividere %1 su Discord?",
+  "card.text": "Condividere sempre mostra sul tuo profilo tutto ciò che riproduce, video compresi.",
+  "card.always": "Condividi sempre",
+  "card.never": "Non condividere mai"
+}
