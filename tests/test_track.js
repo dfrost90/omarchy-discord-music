@@ -172,6 +172,13 @@ const rows = T.sources([paused, chrome, null, ff, { identity: "" }], [], ["VLC",
 assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.running, r.music, r.choice]), [
   ["Mozilla firefox", true, true, true, "music"], ["Chromium", true, true, false, "never"], ["mpv", false, false, false, "all"], ["VLC", false, false, false, "never"]])
 assert.strictEqual(rows[0].title, "Band – Song")
+// what can be shared now, and which of several players with one name stands for them
+const ready = (list, allow) => T.sources(list, [], [], allow || [], []).map((r) => [r.bus, r.ready])
+const named = (bus, over) => Object.assign({}, chrome, { dbusName: bus }, over)
+assert.deepStrictEqual(ready([named("a")]), [["a", false]])                                    // plays, but isn't allowed
+assert.deepStrictEqual(ready([named("a", { isPlaying: false }), named("b")], ["Chromium"]), [["b", true]])
+assert.deepStrictEqual(ready([named("a"), named("b", { metadata: { "xesam:url": "https://music.youtube.com/" } }), named("c")]), [["b", true]])
+assert.strictEqual(pick(T.started(["a", "b"], "b", Infinity)), two)                            // picked: counts as started last
 assert.deepStrictEqual(T.sources(null, null, null, null), [])
 assert.strictEqual(T.sources(Array.from({ length: 50 }, (_, i) => ({ identity: "p" + i })), [], [], []).length, 20)
 assert.deepStrictEqual(T.choose("Chromium", "all", ["chromium", "mpv"], []), { allow: ["Chromium"], ignore: ["mpv"] })

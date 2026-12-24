@@ -38,7 +38,8 @@ Then:
   The plugin changes no other configuration.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
-- **Several players at once**: the one you started last is shared. When it
+- **Several players at once**: the one you started last is shared. To share
+  another one that's playing, click its name in the panel. When the shared one
   stops, the status goes back to another one that's still playing.
 - Songs from YouTube Music in browsers that report the page address, such as
   Firefox, get a **Listen on YouTube Music** button. Discord shows it to others,

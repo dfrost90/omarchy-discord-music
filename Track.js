@@ -147,7 +147,7 @@ function choice(player, only, ignored, allowed) {
   return names(only).length ? "never" : "music"
 }
 
-// Rows for the panel: every running player once by name, since choices are kept by
+// Rows for the panel (`ready`: playing and allowed, so it can be shared now): every running player once by name, since choices are kept by
 // name, then those with a saved choice that aren't running. In the players' own
 // order, so rows don't move when another one starts.
 function sources(players, only, ignored, allowed, windows) {
@@ -156,9 +156,11 @@ function sources(players, only, ignored, allowed, windows) {
     var id = String(player.identity || "").toLowerCase()
     if (!id) return
     var at = seen.indexOf(id), playing = running && !!player.isPlaying
-    if (at >= 0 && (!playing || rows[at].playing)) return
+    var ready = playing && shared(player, only, ignored, allowed, windows)
+    // Of several with one name, show one that can be shared, or else one that plays.
+    if (at >= 0 && (rows[at].ready || !(ready || (playing && !rows[at].playing)))) return
     var row = { name: String(player.identity), title: running ? songLine(player.trackTitle, player.trackArtist) : "",
-      playing: playing, running: running, music: running && isMusic(player, windows),
+      bus: String(player.dbusName || ""), playing: playing, ready: ready, running: running, music: running && isMusic(player, windows),
       choice: choice(player, only, ignored, allowed) }
     if (at >= 0) rows[at] = row
     else if (rows.length < 20) { rows.push(row); seen.push(id) }

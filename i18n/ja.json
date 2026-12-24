@@ -14,5 +14,6 @@
   "panel.sharing": "共有中",
   "panel.notRunning": "未起動",
   "panel.notMusic": "音楽ではありません",
-  "panel.note": "「すべて」では動画も共有されます。"
+  "panel.note": "「すべて」では動画も共有されます。",
+  "panel.share": "これを共有"
 }

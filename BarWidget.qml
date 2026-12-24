@@ -74,6 +74,16 @@ BarWidget {
 
   function toggle() { save({ sharing: !root.sharing }) }
 
+  // Counts as started last, so it's shared until another player starts or it stops.
+  function prefer(bus) { root.latest = Track.started(root.latest, bus, Infinity) }
+
+  // On every screen's bar, since only one of them talks to Discord.
+  function shareNow(bus) {
+    var copies = root.bar ? root.bar.moduleWidgets(root.moduleName) : []
+    for (var i = 0; i < copies.length; i++) if (copies[i] && copies[i] !== root && copies[i].prefer) copies[i].prefer(bus)
+    root.prefer(bus)
+  }
+
   function close() { popupOpen = false }
 
   function openPanel() {
@@ -229,15 +239,32 @@ BarWidget {
           delegate: Column {
             id: row
             required property int index
-            readonly property var source: root.sources[index] || ({ name: "", title: "", choice: "" })
+            readonly property var source: root.sources[index] || ({ name: "", title: "", choice: "", bus: "", ready: false })
             readonly property bool current: root.connected && root.sent !== null && root.player !== null
               && String(root.player.identity) === source.name
             width: column.width
             spacing: Style.space(4)
 
+            // Name and song: click to share this one instead of the current one.
             Item {
+              id: pick
+              readonly property bool offered: root.sharing && root.connected && row.source.ready && !row.current
+              readonly property bool hot: offered && (pickArea.containsMouse || activeFocus)
+              function share() { if (offered) root.shareNow(row.source.bus) }
               width: parent.width
-              implicitHeight: nameText.implicitHeight
+              implicitHeight: nameText.implicitHeight + (titleText.visible ? titleText.implicitHeight + Style.space(4) : 0)
+              activeFocusOnTab: offered
+              Keys.onReturnPressed: share()
+              Keys.onEnterPressed: share()
+              Keys.onSpacePressed: share()
+              MouseArea {
+                id: pickArea
+                anchors.fill: parent
+                enabled: pick.offered
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: pick.share()
+              }
               PanelText {
                 id: nameText
                 anchors { left: parent.left; right: stateText.left; rightMargin: Style.space(8) }
@@ -248,18 +275,21 @@ BarWidget {
                 id: stateText
                 anchors { right: parent.right; baseline: nameText.baseline }
                 font.pixelSize: Style.font.caption
-                color: row.current ? Commons.Color.accent : Commons.Color.popups.text
+                font.underline: pick.hot
+                color: row.current || pick.hot ? Commons.Color.accent : Commons.Color.popups.text
                 text: row.current ? strings.t("panel.sharing")
+                  : pick.offered ? strings.t("panel.share")
                   : !row.source.running ? strings.t("panel.notRunning")
                   : row.source.playing && row.source.choice === "music" && !row.source.music ? strings.t("panel.notMusic")
                   : ""
               }
-            }
-            PanelText {
-              visible: text !== ""
-              width: parent.width
-              font.pixelSize: Style.font.caption
-              text: row.source.title || ""
+              PanelText {
+                id: titleText
+                visible: text !== ""
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                font.pixelSize: Style.font.caption
+                text: row.source.title || ""
+              }
             }
             ButtonGroup {
               foreground: Commons.Color.popups.text
