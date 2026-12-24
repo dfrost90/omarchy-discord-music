@@ -338,7 +338,7 @@ BarWidget {
             delegate: Item {
               id: row
               required property int index
-              readonly property var source: root.sources[index] || ({ name: "", title: "", choice: "", bus: "", entry: "" })
+              readonly property var source: root.sources[index] || ({ name: "", title: "", artist: "", choice: "", bus: "", entry: "" })
               readonly property bool current: root.live && root.player !== null && String(root.player.identity) === source.name
               // Playing and allowed, but another one is shared: click to share this one instead.
               readonly property bool offered: root.live && source.ready === true && !current
@@ -352,7 +352,7 @@ BarWidget {
               function move(by) { cursor = Math.max(-1, Math.min(choices.options.length - 1, cursor + by)) }
 
               width: parent.width
-              height: Style.space(40)
+              height: Style.space(44)
               activeFocusOnTab: true
               onActiveFocusChanged: {
                 cursor = -1
@@ -377,7 +377,7 @@ BarWidget {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 width: Style.space(20)
                 height: width
-                opacity: title.opacity
+                opacity: media.opacity
                 Image {
                   id: appImage
                   anchors.fill: parent
@@ -398,16 +398,26 @@ BarWidget {
                 }
               }
 
-              PanelText { // the app's name is in its icon's tooltip
-                id: title
+              Column { // the app's name is in its icon's tooltip
+                id: media
                 anchors {
                   left: appIcon.right; leftMargin: Style.space(12)
                   right: row.open ? choices.left : stateText.left; rightMargin: Style.space(8)
                   verticalCenter: parent.verticalCenter
                 }
                 opacity: (row.source.playing && !(row.source.waiting && !row.source.ready) && row.source.choice !== "never") || row.pointed ? 1 : 0.5
-                color: row.offered && row.pointed && row.cursor < 0 ? Commons.Color.accent : Commons.Color.popups.text
-                text: row.source.title || Track.shortName(row.source.name)
+                PanelText {
+                  width: parent.width
+                  color: row.offered && row.pointed && row.cursor < 0 ? Commons.Color.accent : Commons.Color.popups.text
+                  text: row.source.title || Track.shortName(row.source.name)
+                }
+                PanelText {
+                  visible: text !== ""
+                  width: parent.width
+                  opacity: 0.6
+                  font.pixelSize: Style.font.caption
+                  text: row.source.artist || ""
+                }
               }
 
               PanelText {

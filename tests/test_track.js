@@ -178,7 +178,7 @@ assert.strictEqual(T.choice(chrome, ["Spotify"], [], []), "never")
 const rows = T.sources([paused, chrome, null, ff, { identity: "" }], [], ["VLC", "chromium"], "mpv", [])
 assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.music, r.choice]), [
   ["Mozilla firefox", true, true, "music"], ["Chromium", true, false, "never"]]) // closed players aren't listed
-assert.strictEqual(rows[0].title, "Song")
+assert.deepStrictEqual([rows[0].title, rows[0].artist], ["Song", "Band"])
 // listed: only what plays, or has played since the panel opened
 const both = T.sources([paused, chrome], [], [], [], [])
 assert.deepStrictEqual(T.listed(both, []).map((r) => r.name), ["Chromium"])
