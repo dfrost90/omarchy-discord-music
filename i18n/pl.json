@@ -17,6 +17,5 @@
   "panel.needsApp": "Potrzebna jest aplikacja Discord na komputer. Wersja przeglądarkowa nie może pokazywać muzyki.",
   "panel.aboutMusic": "Udostępnia tylko to, co jest wyraźnie muzyką.",
   "panel.aboutAll": "Udostępnia wszystko, co odtwarza, także filmy.",
-  "panel.aboutNever": "Nie udostępnia niczego z tego odtwarzacza.",
-  "panel.share": "Udostępnij to"
+  "panel.aboutNever": "Nie udostępnia niczego z tego odtwarzacza."
 }

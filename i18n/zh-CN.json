@@ -17,6 +17,5 @@
   "panel.needsApp": "需要 Discord 桌面应用。网页版无法显示你的音乐。",
   "panel.aboutMusic": "只分享明确是音乐的内容。",
   "panel.aboutAll": "分享它播放的所有内容，包括视频。",
-  "panel.aboutNever": "不分享此播放器的任何内容。",
-  "panel.share": "分享此项"
+  "panel.aboutNever": "不分享此播放器的任何内容。"
 }

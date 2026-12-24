@@ -17,6 +17,5 @@
   "panel.needsApp": "L’application de bureau Discord est nécessaire. La version web ne peut pas afficher votre musique.",
   "panel.aboutMusic": "Partage uniquement ce qui est clairement de la musique.",
   "panel.aboutAll": "Partage tout ce qui est lu, y compris les vidéos.",
-  "panel.aboutNever": "Ne partage rien de ce lecteur.",
-  "panel.share": "Partager ceci"
+  "panel.aboutNever": "Ne partage rien de ce lecteur."
 }

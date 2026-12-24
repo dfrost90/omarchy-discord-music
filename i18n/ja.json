@@ -17,6 +17,5 @@
   "panel.needsApp": "Discord のデスクトップアプリが必要です。ウェブ版では音楽を表示できません。",
   "panel.aboutMusic": "明らかに音楽であるものだけを共有します。",
   "panel.aboutAll": "動画を含め、再生するものをすべて共有します。",
-  "panel.aboutNever": "このプレーヤーからは何も共有しません。",
-  "panel.share": "これを共有"
+  "panel.aboutNever": "このプレーヤーからは何も共有しません。"
 }

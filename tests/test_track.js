@@ -176,8 +176,8 @@ assert.strictEqual(T.choice(chrome, [], ["Chromium"], ["Chromium"]), "never")
 assert.strictEqual(T.choice(chrome, ["Chromium"], [], []), "all")
 assert.strictEqual(T.choice(chrome, ["Spotify"], [], []), "never")
 const rows = T.sources([paused, chrome, null, ff, { identity: "" }], [], ["VLC", "chromium"], "mpv", [])
-assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.running, r.music, r.choice]), [
-  ["Mozilla firefox", true, true, true, "music"], ["Chromium", true, true, false, "never"], ["mpv", false, false, false, "all"], ["VLC", false, false, false, "never"]])
+assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.music, r.choice]), [
+  ["Mozilla firefox", true, true, "music"], ["Chromium", true, false, "never"]]) // closed players aren't listed
 assert.strictEqual(rows[0].title, "Band – Song")
 // what can be shared now, and which of several players with one name stands for them
 const ready = (list, allow) => T.sources(list, [], [], allow || [], []).map((r) => [r.bus, r.ready])

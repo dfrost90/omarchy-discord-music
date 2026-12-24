@@ -17,6 +17,5 @@
   "panel.needsApp": "Dafür ist die Discord-Desktop-App nötig. Die Webversion kann deine Musik nicht anzeigen.",
   "panel.aboutMusic": "Teilt nur, was eindeutig Musik ist.",
   "panel.aboutAll": "Teilt alles, was läuft, auch Videos.",
-  "panel.aboutNever": "Teilt nichts aus dieser App.",
-  "panel.share": "Dies teilen"
+  "panel.aboutNever": "Teilt nichts aus dieser App."
 }

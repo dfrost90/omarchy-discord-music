@@ -27,14 +27,15 @@ Then:
 ## Use
 
 - **Click the icon** to open the panel. It shows the song sent to Discord, or why
-  there is none, and an icon for every player: marked if it's the shared one, dimmed
-  if it's paused. Click one to share it and to choose what it shares:
+  there is none, and every open player: marked if it's the shared one, dimmed if it's
+  paused. Click one that's playing to share it. Point at one to choose what it shares:
   - **Music** (the note, and the default) shares what is [clearly music](#what-gets-shared).
   - **All** (the camera) shares everything it plays, including videos.
   - **Never** (the crossed circle) shares nothing from it.
 - **Right-click the icon** to turn sharing on or off.
-- **Keyboard**: with the panel open, Space turns sharing on or off, the arrow
-  keys move, Enter picks, and Escape closes.
+- **Keyboard**: with the panel open, Space turns sharing on or off, Up and Down
+  move between players, Left and Right between their choices, Enter picks, and
+  Escape closes.
 - **Colored icon**: something is playing that isn't clearly music, so it isn't
   shared. Open the panel to choose. You're asked once per player.
 - Choices are saved as this widget's own options in `~/.config/omarchy/shell.json`.
@@ -42,7 +43,7 @@ Then:
 - **Bright icon**: a song is on your profile now. **Dimmed**: nothing is, because
   nothing plays, sharing is off or Discord isn't running. Hover for details.
 - **Several players at once**: the one you started last is shared. To share
-  another one that's playing, click its icon in the panel; it stays shared until it
+  another one that's playing, click it in the panel; it stays shared until it
   stops, even if others start.
 - Songs from YouTube Music in browsers that report the page address, such as
   Firefox, get a **Listen on YouTube Music** button. Discord shows it to others,

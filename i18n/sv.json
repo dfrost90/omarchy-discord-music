@@ -17,6 +17,5 @@
   "panel.needsApp": "Det här kräver Discords skrivbordsapp. Webbversionen kan inte visa din musik.",
   "panel.aboutMusic": "Delar bara det som tydligt är musik.",
   "panel.aboutAll": "Delar allt den spelar, även videor.",
-  "panel.aboutNever": "Delar inget från den här spelaren.",
-  "panel.share": "Dela denna"
+  "panel.aboutNever": "Delar inget från den här spelaren."
 }

@@ -17,6 +17,5 @@
   "panel.needsApp": "Se necesita la aplicación de escritorio de Discord. La versión web no puede mostrar tu música.",
   "panel.aboutMusic": "Comparte solo lo que es claramente música.",
   "panel.aboutAll": "Comparte todo lo que reproduce, incluidos los vídeos.",
-  "panel.aboutNever": "No comparte nada de este reproductor.",
-  "panel.share": "Compartir esto"
+  "panel.aboutNever": "No comparte nada de este reproductor."
 }

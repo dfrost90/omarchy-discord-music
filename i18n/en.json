@@ -19,6 +19,5 @@
   "panel.needsApp": "This needs the Discord desktop app. The web version can’t show your music.",
   "panel.aboutMusic": "Shares only what is clearly music.",
   "panel.aboutAll": "Shares everything it plays, including videos.",
-  "panel.aboutNever": "Shares nothing from this player.",
-  "panel.share": "Share this"
+  "panel.aboutNever": "Shares nothing from this player."
 }

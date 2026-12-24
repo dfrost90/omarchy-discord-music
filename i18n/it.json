@@ -17,6 +17,5 @@
   "panel.needsApp": "Serve l’app desktop di Discord. La versione web non può mostrare la tua musica.",
   "panel.aboutMusic": "Condivide solo ciò che è chiaramente musica.",
   "panel.aboutAll": "Condivide tutto ciò che riproduce, video compresi.",
-  "panel.aboutNever": "Non condivide nulla da questo lettore.",
-  "panel.share": "Condividi questo"
+  "panel.aboutNever": "Non condivide nulla da questo lettore."
 }

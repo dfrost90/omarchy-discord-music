@@ -153,27 +153,26 @@ function choice(player, only, ignored, allowed) {
   return names(only).length ? "never" : "music"
 }
 
-// Rows for the panel (`ready`: playing and allowed, so it can be shared now): every running player once by name, since choices are kept by
-// name, then those with a saved choice that aren't running. In the players' own
+// Rows for the panel: every open player, once by name, since choices are kept by name.
+// `ready` means playing and allowed, so it can be shared now. In the players' own
 // order, so rows don't move when another one starts.
 function sources(players, only, ignored, allowed, windows) {
   var rows = [], seen = []
-  function add(player, running) {
+  function add(player) {
     var id = String(player.identity || "").toLowerCase()
     if (!id) return
-    var at = seen.indexOf(id), playing = running && !!player.isPlaying
+    var at = seen.indexOf(id), playing = !!player.isPlaying
     var ready = playing && shared(player, only, ignored, allowed, windows)
     // Of several with one name, show one that can be shared, or else one that plays.
     if (at >= 0 && (rows[at].ready || !(ready || (playing && !rows[at].playing)))) return
-    var row = { name: String(player.identity), title: running ? songLine(player.trackTitle, player.trackArtist) : "",
-      bus: String(player.dbusName || ""), entry: String(player.desktopEntry || ""), playing: playing, ready: ready, running: running, music: running && isMusic(player, windows),
+    var row = { name: String(player.identity), title: songLine(player.trackTitle, player.trackArtist),
+      bus: String(player.dbusName || ""), entry: String(player.desktopEntry || ""), playing: playing, ready: ready, music: isMusic(player, windows),
       waiting: playing && musicWindows(player, windows).length > 0 && !isMusic(player, windows),
       choice: choice(player, only, ignored, allowed) }
     if (at >= 0) rows[at] = row
     else if (rows.length < 20) { rows.push(row); seen.push(id) }
   }
-  Array.from(players || []).forEach(function(p) { if (p) add(p, true) })
-  names(allowed).concat(names(ignored)).forEach(function(n) { add({ identity: String(n || "") }, false) })
+  Array.from(players || []).forEach(function(p) { if (p) add(p) })
   return rows
 }
 
