@@ -71,7 +71,9 @@ BarWidget {
       return "omarchy bar set " + root.moduleName + " " + key + " "
         + Util.shellQuote(JSON.stringify(Track.withName(list, root.askName, included))) + " --json"
     }
-    root.bar.run(save("allow", root.extraPlayers, share) + " && " + save("ignore", root.ignoredPlayers, !share))
+    var allow = save("allow", root.extraPlayers, share), ignore = save("ignore", root.ignoredPlayers, !share)
+    // Add before removing: in between, a player on neither list would be asked about again.
+    root.bar.run(share ? allow + " && " + ignore : ignore + " && " + allow)
   }
 
   onPlayerChanged: push(false)

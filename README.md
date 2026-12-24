@@ -28,11 +28,12 @@ Then:
 
 - **Click the icon** to start or stop sharing. The choice is remembered as this
   widget's `sharing` option in `~/.config/omarchy/shell.json` (the same thing
-  `omarchy bar set` writes). The plugin changes no other configuration.
+  `omarchy bar set` writes).
 - **Colored icon**: something is playing that isn't clearly music, so it isn't
   shared. Click to choose **Always share** or **Never share** for that player.
   You're asked once per player; right-click the icon while it plays to change
-  your answer.
+  your answer. Answers are saved as this widget's `allow` and `ignore` options.
+  The plugin changes no other configuration.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
 - The status shows only while something is playing and clears when you pause or
@@ -44,8 +45,9 @@ By default only playback that is clearly music, so nothing else reaches your
 profile unasked:
 
 - **Music sites** in browsers that report the page address, such as Firefox:
-  YouTube Music, Spotify, SoundCloud, Apple Music, Tidal, Deezer, Bandcamp, Amazon Music, Pandora, Qobuz and Yandex
-  Music. Regular YouTube and other tabs are not shared.
+  YouTube Music, Spotify, SoundCloud, Apple Music, Tidal, Deezer, Bandcamp,
+  Amazon Music, Pandora, Qobuz and Yandex Music. Regular YouTube and other tabs
+  are not shared.
 - **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
   including Omaview and mpv.
 - **Music apps**: Spotify, Rhythmbox, Strawberry, Elisa, Lollypop, Amberol,
@@ -89,7 +91,8 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 ## Privacy
 
 - Nothing is shared until you click the icon, and by default only music (see
-  above).
+  above). Any other player is shared only if you choose **Always share** for it
+  or list it in the settings.
 - The song's title, artist, album, cover address and position go only to the
   Discord app on your computer, which shows them on your profile.
 - The helper connects only to Discord's socket in your private runtime
@@ -99,8 +102,7 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
   YouTube and similar), or reports a YouTube video's address, Discord loads the
   image itself (for YouTube, the thumbnail at `i.ytimg.com`). Cover links to any
   other host, such as your own music server, are never sent, since they can
-  contain a login.
-  The plugin makes no request of its own. Songs without one show the "Music"
+  contain a login. The plugin makes no request of its own. Songs without one show the "Music"
   app icon.
 
 ## Dependencies

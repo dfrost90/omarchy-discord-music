@@ -95,4 +95,12 @@ assert.strictEqual(T.anyPlaying([paused]), null)
 assert.deepStrictEqual(T.withName([], "Chromium", true), ["Chromium"])
 assert.deepStrictEqual(T.withName(["mpv", "chromium"], "Chromium", true), ["mpv", "Chromium"]) // no duplicates
 assert.deepStrictEqual(T.withName(["mpv", "chromium"], "Chromium", false), ["mpv"])
+// look-alike of a site with many country domains
+assert.strictEqual(T.isMusic(page("https://music.amazon.co.uk/albums/1")), true)
+assert.strictEqual(T.isMusic(page("https://music.amazon.com.br/albums/1")), true)
+assert.strictEqual(T.isMusic(page("https://music.amazon.evil.example/x")), false)
+// settings typed by hand as a bare name, or as nonsense, don't break the rule
+assert.strictEqual(T.pickPlayer([spotify], [], "Spotify", []), null)
+assert.strictEqual(T.pickPlayer([chrome, spotify], "Spotify", 5, { a: 1 }), spotify)
+assert.deepStrictEqual(T.withName("mpv", "Chromium", true), ["mpv", "Chromium"])
 console.log("ok")
