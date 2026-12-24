@@ -31,9 +31,12 @@ BarWidget {
   readonly property bool configured: /^[0-9]{5,25}$/.test(applicationId)
 
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, ""))
-  readonly property var player: Track.pickPlayer(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers)
+  property var latest: [] // D-Bus names, most recently started first
+  property var stoppedAt: ({})
+  readonly property var players: Track.byLatest(Mpris.players ? Mpris.players.values : [], latest)
+  readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers)
   // Playing but neither shared nor refused: the icon changes color to ask about it.
-  readonly property var skipped: player ? null : Track.skippedPlayer(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers)
+  readonly property var skipped: player ? null : Track.skippedPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers)
   readonly property bool asking: sharing && connected && skipped !== null
   property bool popupOpen: false
   property string askName: "" // kept while the card is open, even if playback stops
@@ -58,7 +61,7 @@ BarWidget {
 
   // The card about the player that's asking, or else the one playing.
   function ask() {
-    var target = root.skipped || root.player || Track.anyPlaying(Mpris.players ? Mpris.players.values : [])
+    var target = root.skipped || root.player || Track.anyPlaying(root.players)
     if (root.popupOpen || !root.sharing || !target) return close()
     root.askName = String(target.identity)
     root.popupOpen = true
@@ -76,13 +79,32 @@ BarWidget {
     root.bar.run(share ? allow + " && " + ignore : ignore + " && " + allow)
   }
 
-  onPlayerChanged: push(false)
+  Instantiator {
+    model: Mpris.players
+    delegate: QtObject {
+      required property var modelData
+      readonly property string name: String(modelData.dbusName)
+      readonly property bool playing: modelData.isPlaying
+      function note() {
+        if (playing) root.latest = Track.started(root.latest, name, Date.now() - (root.stoppedAt[name] || 0))
+        else root.stoppedAt[name] = Date.now()
+      }
+      onPlayingChanged: note()
+      Component.onCompleted: if (playing) note()
+    }
+  }
+
+  // Between songs players briefly stop and fill in details one by one. Wait a
+  // moment so Discord gets the new song once, not a blank or half of it first.
+  Timer { id: settle; interval: 1000; onTriggered: root.push(false) }
+
+  onPlayerChanged: settle.start()
   Connections {
     target: root.player
     ignoreUnknownSignals: true
-    function onPostTrackChanged() { root.push(false) }
-    function onTrackArtUrlChanged() { root.push(false) }
-    function onIsPlayingChanged() { root.push(false) }
+    function onPostTrackChanged() { settle.start() }
+    function onTrackArtUrlChanged() { settle.start() }
+    function onIsPlayingChanged() { settle.start() }
   }
 
   // MPRIS doesn't announce position as it advances; poll it while playing to catch seeks.

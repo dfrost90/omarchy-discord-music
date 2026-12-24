@@ -42,6 +42,20 @@ function shared(player, only, ignored, allowed) {
   return has(allowed, player) || (names(only).length ? has(only, player) : isMusic(player))
 }
 
+// Players with the most recently started first; `latest` holds their D-Bus names
+// in that order. The rest keep their place behind them.
+function byLatest(players, latest) {
+  function rank(p) { var i = latest.indexOf(p ? p.dbusName : ""); return i < 0 ? latest.length : i }
+  return Array.from(players || []).sort(function(a, b) { return rank(a) - rank(b) })
+}
+
+// `latest` after a player starts. Browsers stop for a moment between songs;
+// `stoppedFor` (ms) that short isn't the user pressing play.
+function started(latest, name, stoppedFor) {
+  if (stoppedFor < 3000 && latest.indexOf(name) >= 0) return latest
+  return [name].concat(latest.filter(function(n) { return n !== name })).slice(0, 20)
+}
+
 // Player whose song we share: the first playing one that qualifies. `ignored`
 // always wins; `allowed` adds to the default rule, or to `only`, which replaces
 // that rule when it lists players. Names compare case-insensitively.

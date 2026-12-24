@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, anyPlaying, withName }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, anyPlaying, withName, byLatest, started }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -103,4 +103,15 @@ assert.strictEqual(T.isMusic(page("https://music.amazon.evil.example/x")), false
 assert.strictEqual(T.pickPlayer([spotify], [], "Spotify", []), null)
 assert.strictEqual(T.pickPlayer([chrome, spotify], "Spotify", 5, { a: 1 }), spotify)
 assert.deepStrictEqual(T.withName("mpv", "Chromium", true), ["mpv", "Chromium"])
+// the player started last comes first
+const one = Object.assign({}, ff, { dbusName: "a" }), two = Object.assign({}, spotify, { dbusName: "b" })
+const pick = (latest, players) => T.pickPlayer(T.byLatest(players || [one, two], latest), [], [], [])
+assert.strictEqual(pick([]), one)                                   // nothing known: list order
+assert.strictEqual(pick(["b", "a"]), two)
+assert.strictEqual(pick(["b", "a"], [one, Object.assign({}, two, { isPlaying: false })]), one) // latest paused
+assert.strictEqual(pick(["c", "b", "a"], [one, two, Object.assign({}, chrome, { dbusName: "c" })]), two) // latest not allowed
+assert.deepStrictEqual(T.byLatest(null, []), [])
+assert.deepStrictEqual(T.started(["b"], "a", Infinity), ["a", "b"])
+assert.deepStrictEqual(T.started(["b", "a"], "a", 700), ["b", "a"])  // next song, not a new start
+assert.deepStrictEqual(T.started(["b", "a"], "a", 9000), ["a", "b"])
 console.log("ok")

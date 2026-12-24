@@ -36,6 +36,8 @@ Then:
   The plugin changes no other configuration.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
+- **Several players at once**: the one you started last is shared. When it
+  stops, the status goes back to another one that's still playing.
 - The status shows only while something is playing and clears when you pause or
   stop sharing.
 
