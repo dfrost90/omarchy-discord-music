@@ -4,10 +4,6 @@
   "tooltip.off": "Delen staat uit",
   "tooltip.firstRun": "Klik om je muziek op Discord te delen",
   "tooltip.noApp": "Discord-applicatie-ID ontbreekt",
-  "panel.now": "Nu op je profiel",
-  "panel.nothing": "Niets",
-  "panel.sources": "Bronnen",
-  "panel.noSources": "Speel iets af om het hier te zien",
   "panel.music": "Alleen muziek",
   "panel.all": "Alles",
   "panel.never": "Nooit",
@@ -15,5 +11,15 @@
   "panel.notRunning": "Niet actief",
   "panel.notMusic": "Geen muziek",
   "panel.note": "‘Alles’ deelt ook video’s.",
-  "panel.share": "Dit delen"
+  "panel.share": "Dit delen",
+  "panel.idle": "Er speelt niets",
+  "panel.skipped": "%1 speelt, maar het is niet duidelijk muziek",
+  "panel.blocked": "%1 speelt, maar staat op ‘Nooit’",
+  "panel.waiting": "Wachten op de titel",
+  "panel.noTitle": "Nog geen titel",
+  "panel.paused": "Gepauzeerd",
+  "panel.welcome": "Zet dit aan om de muziek die je luistert op je Discord-profiel te tonen. Alleen muziek wordt gedeeld, tenzij je anders kiest.",
+  "panel.aboutMusic": "Deelt alleen wat duidelijk muziek is.",
+  "panel.aboutAll": "Deelt alles wat het afspeelt, ook video’s.",
+  "panel.aboutNever": "Deelt niets van deze speler."
 }

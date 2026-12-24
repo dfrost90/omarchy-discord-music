@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, withName, byLatest, started, musicLink }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, whyNothing, shortName, withName, byLatest, started, musicLink }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -185,6 +185,17 @@ assert.deepStrictEqual(T.choose("Chromium", "all", ["chromium", "mpv"], []), { a
 assert.deepStrictEqual(T.choose("Chromium", "never", [], ["Chromium"]), { allow: [], ignore: ["Chromium"] })
 assert.deepStrictEqual(T.choose("Chromium", "music", ["Chromium"], ["Chromium"]), { allow: [], ignore: [] })
 assert.strictEqual(T.songLine("Song", ""), "Song")
+// why nothing is shared
+const why = (list, ignored, windows) => { const w = T.whyNothing(T.sources(list, [], ignored || [], [], windows || [])); return w.key + ":" + w.name }
+assert.strictEqual(why([]), "idle:")
+assert.strictEqual(why([paused]), "idle:")
+assert.strictEqual(why([paused, chrome]), "skipped:Chromium")
+assert.strictEqual(why([chrome], ["Chromium"]), "blocked:Chromium")
+assert.strictEqual(why([app()], [], win("YouTube Music")), "waiting:Chromium")
+assert.strictEqual(why([app()], ["Chromium"], win("YouTube Music")), "blocked:Chromium")
+assert.strictEqual(T.sources([app()], [], [], [], song)[0].waiting, false)
+assert.strictEqual(T.shortName("Mozilla firefox"), "Firefox")
+assert.strictEqual(T.shortName("Brave"), "Brave")
 // button link: YouTube Music songs only, nothing but the video ID
 const link = "https://music.youtube.com/watch?v=AeedWEyMYYo"
 assert.strictEqual(T.musicLink(link + "&list=PRIVATE&si=TRACK"), link)

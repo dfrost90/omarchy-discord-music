@@ -4,10 +4,6 @@
   "tooltip.off": "Paylaşım kapalı",
   "tooltip.firstRun": "Müziğinizi Discord’da paylaşmak için tıklayın",
   "tooltip.noApp": "Discord uygulama kimliği eksik",
-  "panel.now": "Şu anda profilinizde",
-  "panel.nothing": "Hiçbir şey",
-  "panel.sources": "Kaynaklar",
-  "panel.noSources": "Burada görmek için bir şey çalın",
   "panel.music": "Yalnızca müzik",
   "panel.all": "Her şey",
   "panel.never": "Asla",
@@ -15,5 +11,15 @@
   "panel.notRunning": "Çalışmıyor",
   "panel.notMusic": "Müzik değil",
   "panel.note": "“Her şey” videoları da paylaşır.",
-  "panel.share": "Bunu paylaş"
+  "panel.share": "Bunu paylaş",
+  "panel.idle": "Hiçbir şey çalmıyor",
+  "panel.skipped": "%1 çalıyor, ancak müzik olduğu net değil",
+  "panel.blocked": "%1 çalıyor, ancak “Asla” olarak ayarlı",
+  "panel.waiting": "Şarkı adı bekleniyor",
+  "panel.noTitle": "Henüz ad yok",
+  "panel.paused": "Duraklatıldı",
+  "panel.welcome": "Dinlediğiniz müziği Discord profilinizde göstermek için açın. Siz aksini seçmedikçe yalnızca müzik paylaşılır.",
+  "panel.aboutMusic": "Yalnızca müzik olduğu net olanı paylaşır.",
+  "panel.aboutAll": "Videolar dahil çaldığı her şeyi paylaşır.",
+  "panel.aboutNever": "Bu oynatıcıdan hiçbir şey paylaşmaz."
 }

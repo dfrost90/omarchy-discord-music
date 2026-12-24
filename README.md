@@ -26,12 +26,15 @@ Then:
 
 ## Use
 
-- **Click the icon** to open the panel. It shows what's on your profile now and
-  every player that's running, with a choice for each:
+- **Click the icon** to open the panel. It shows the song sent to Discord, or why
+  there is none, and every player that's running. Click the button at the end of a
+  player's row to choose what it shares:
   - **Music only** (the default) shares what is [clearly music](#what-gets-shared).
   - **Everything** shares all it plays, **including videos**.
   - **Never** shares nothing from it.
 - **Right-click the icon** to turn sharing on or off.
+- **Keyboard**: with the panel open, Space turns sharing on or off, Up and Down
+  move, Enter picks, and Escape closes.
 - **Colored icon**: something is playing that isn't clearly music, so it isn't
   shared. Open the panel to choose. You're asked once per player.
 - Choices are saved as this widget's own options in `~/.config/omarchy/shell.json`.
@@ -59,7 +62,8 @@ profile unasked:
 - **YouTube Music as a web app** in Chromium, Chrome or Brave (its own window, as
   made with Omarchy's web app installer). Its ads aren't shared.
   If a song you opened from a link doesn't show up, pause it and play it again:
-  YouTube Music sometimes leaves the first song out of the window title.
+  YouTube Music sometimes leaves the first song out of the window title. The
+  panel then says "No song title yet".
 - **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
   including Omaview, mpv and cliamp. cliamp's radio and other streams are asked
   about first.
@@ -113,6 +117,8 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
   else in the page's address.
 - Window titles are read only to recognize YouTube Music's web app window. They
   are not stored or sent.
+- Turning sharing off clears the song within a few seconds. The idle connection to
+  Discord closes after a minute.
 - The helper connects only to Discord's socket in your private runtime
   directory (`$XDG_RUNTIME_DIR`), and only after checking that the socket and
   the program behind it belong to your own account.

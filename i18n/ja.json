@@ -4,10 +4,6 @@
   "tooltip.off": "共有オフ",
   "tooltip.firstRun": "クリックして Discord で音楽を共有",
   "tooltip.noApp": "Discord アプリケーション ID がありません",
-  "panel.now": "現在のプロフィール表示",
-  "panel.nothing": "なし",
-  "panel.sources": "ソース",
-  "panel.noSources": "再生するとここに表示されます",
   "panel.music": "音楽のみ",
   "panel.all": "すべて",
   "panel.never": "共有しない",
@@ -15,5 +11,15 @@
   "panel.notRunning": "未起動",
   "panel.notMusic": "音楽ではありません",
   "panel.note": "「すべて」では動画も共有されます。",
-  "panel.share": "これを共有"
+  "panel.share": "これを共有",
+  "panel.idle": "再生中のものはありません",
+  "panel.skipped": "%1 を再生中ですが、音楽とは判断できません",
+  "panel.blocked": "%1 を再生中ですが、「共有しない」に設定されています",
+  "panel.waiting": "曲名を待っています",
+  "panel.noTitle": "曲名なし",
+  "panel.paused": "一時停止中",
+  "panel.welcome": "オンにすると、聴いている音楽が Discord のプロフィールに表示されます。変更しない限り、共有されるのは音楽だけです。",
+  "panel.aboutMusic": "明らかに音楽であるものだけを共有します。",
+  "panel.aboutAll": "動画を含め、再生するものをすべて共有します。",
+  "panel.aboutNever": "このプレーヤーからは何も共有しません。"
 }

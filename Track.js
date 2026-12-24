@@ -160,7 +160,8 @@ function sources(players, only, ignored, allowed, windows) {
     // Of several with one name, show one that can be shared, or else one that plays.
     if (at >= 0 && (rows[at].ready || !(ready || (playing && !rows[at].playing)))) return
     var row = { name: String(player.identity), title: running ? songLine(player.trackTitle, player.trackArtist) : "",
-      bus: String(player.dbusName || ""), playing: playing, ready: ready, running: running, music: running && isMusic(player, windows),
+      bus: String(player.dbusName || ""), entry: String(player.desktopEntry || ""), playing: playing, ready: ready, running: running, music: running && isMusic(player, windows),
+      waiting: playing && musicWindows(player, windows).length > 0 && !isMusic(player, windows),
       choice: choice(player, only, ignored, allowed) }
     if (at >= 0) rows[at] = row
     else if (rows.length < 20) { rows.push(row); seen.push(id) }
@@ -168,6 +169,23 @@ function sources(players, only, ignored, allowed, windows) {
   Array.from(players || []).forEach(function(p) { if (p) add(p, true) })
   names(allowed).concat(names(ignored)).forEach(function(n) { add({ identity: String(n || "") }, false) })
   return rows
+}
+
+// Why nothing is being shared, from the panel's rows: the text's key and the player it's about.
+// `waiting` is a YouTube Music window that doesn't name its song (an ad, or its first song).
+function whyNothing(rows) {
+  function first(test) { return rows.find(function(r) { return r.playing && test(r) }) }
+  var row = first(function(r) { return r.ready || (r.choice === "music" && r.waiting) })
+  if (row) return { key: "waiting", name: row.name }
+  row = first(function(r) { return r.choice === "music" })
+  if (row) return { key: "skipped", name: row.name }
+  row = first(function() { return true })
+  return row ? { key: "blocked", name: row.name } : { key: "idle", name: "" }
+}
+
+// A player's name as shown; choices are saved under its full one.
+function shortName(name) {
+  return String(name || "").replace(/^Mozilla firefox$/i, "Firefox")
 }
 
 // The `allow` and `ignore` settings after choosing for a player.

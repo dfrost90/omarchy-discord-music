@@ -4,10 +4,6 @@
   "tooltip.off": "Compartilhamento desativado",
   "tooltip.firstRun": "Clique para compartilhar sua música no Discord",
   "tooltip.noApp": "Falta o ID do aplicativo do Discord",
-  "panel.now": "Agora no seu perfil",
-  "panel.nothing": "Nada",
-  "panel.sources": "Fontes",
-  "panel.noSources": "Reproduza algo para ver aqui",
   "panel.music": "Só música",
   "panel.all": "Tudo",
   "panel.never": "Nunca",
@@ -15,5 +11,15 @@
   "panel.notRunning": "Não está aberto",
   "panel.notMusic": "Não é música",
   "panel.note": "“Tudo” também compartilha vídeos.",
-  "panel.share": "Compartilhar este"
+  "panel.share": "Compartilhar este",
+  "panel.idle": "Nada tocando",
+  "panel.skipped": "%1 está tocando, mas não é claramente música",
+  "panel.blocked": "%1 está tocando, mas está em “Nunca”",
+  "panel.waiting": "Aguardando o título",
+  "panel.noTitle": "Ainda sem título",
+  "panel.paused": "Pausado",
+  "panel.welcome": "Ative para mostrar no seu perfil do Discord a música que você ouve. Só música é compartilhada, a menos que você escolha outra opção.",
+  "panel.aboutMusic": "Compartilha só o que é claramente música.",
+  "panel.aboutAll": "Compartilha tudo o que ele reproduz, incluindo vídeos.",
+  "panel.aboutNever": "Não compartilha nada deste player."
 }

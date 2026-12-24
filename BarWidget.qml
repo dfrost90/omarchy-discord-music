@@ -46,6 +46,8 @@ BarWidget {
     Track.names(ignoredPlayers).concat(Track.names(askedPlayers)), extraPlayers, root.windows)
   readonly property bool asking: sharing && connected && unasked !== null
   property bool popupOpen: false
+  property bool usingKeys: false // moved around by keyboard since the panel opened
+  property string expanded: "" // the player whose choices are unfolded
   // Only worked out while the panel shows it.
   readonly property var sources: popupOpen || popup.visible
     ? Track.sources(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers, root.windows) : []
@@ -56,7 +58,7 @@ BarWidget {
 
   function push(force) {
     if (!helperProc.running) return
-    var next = Track.payload(root.player, Date.now())
+    var next = root.sharing ? Track.payload(root.player, Date.now()) : null
     if (!force && !Track.changed(root.sent, next)) return
     root.sent = next
     helperProc.write(JSON.stringify({ track: next }) + "\n")
@@ -86,8 +88,41 @@ BarWidget {
 
   function close() { popupOpen = false }
 
+  function choiceName(choice) {
+    return choice === "all" ? strings.t("panel.all") : choice === "never" ? strings.t("panel.never") : strings.t("panel.music")
+  }
+
+  function choiceMeaning(choice) {
+    return choice === "all" ? strings.t("panel.aboutAll") : choice === "never" ? strings.t("panel.aboutNever") : strings.t("panel.aboutMusic")
+  }
+
+  // The player's own app icon, or "". Looked up by name first: a browser started from
+  // another app can report that app's desktop entry as its own.
+  function iconFor(source) {
+    if (!source.name || !DesktopEntries.applications.values.length) return ""
+    var name = Track.shortName(source.name)
+    var app = DesktopEntries.heuristicLookup(name) || DesktopEntries.heuristicLookup(name.toLowerCase().replace(/ /g, "-")) || (source.entry ? DesktopEntries.byId(source.entry) : null)
+    var icon = app ? String(app.icon || "") : ""
+    return icon.charAt(0) === "/" ? "file://" + icon : icon ? Quickshell.iconPath(icon, true) : ""
+  }
+
+  // The panel's main line: the song sent to Discord, or why there is none.
+  function summary() {
+    if (!root.configured) return strings.t("tooltip.noApp")
+    if (!root.sharing) return strings.t(root.chosen ? "tooltip.off" : "panel.welcome")
+    if (!root.connected) return strings.t("tooltip.waiting")
+    if (root.sent) return Track.songLine(root.sent.title, root.sent.artist)
+    var why = Track.whyNothing(root.sources), name = Track.shortName(why.name)
+    return why.key === "waiting" ? strings.t("panel.waiting")
+      : why.key === "skipped" ? strings.t("panel.skipped").arg(name)
+      : why.key === "blocked" ? strings.t("panel.blocked").arg(name)
+      : strings.t("panel.idle")
+  }
+
   function openPanel() {
-    if (root.asking) save({ asked: Track.withName(root.askedPlayers, String(root.unasked.identity), true) })
+    expanded = root.asking ? String(root.unasked.identity) : ""
+    if (root.asking) save({ asked: Track.withName(root.askedPlayers, expanded, true) })
+    usingKeys = false
     popupOpen = true
   }
 
@@ -130,7 +165,7 @@ BarWidget {
   Process {
     id: helperProc
     command: ["python3", "-I", root.helper, root.applicationId]
-    running: root.sharing && root.configured && !restart.running
+    running: (root.sharing || linger.running) && root.configured && !restart.running
     stdinEnabled: true
     stdout: SplitParser {
       // "standby": this screen's copy defers to another bar's copy, which is sharing.
@@ -146,6 +181,15 @@ BarWidget {
 
   Timer { id: restart; interval: 5000 }
 
+  // Turning sharing off clears the song but keeps the connection for a minute:
+  // Discord ignores a new one for some 20 s after the last, so turning it back on would stall.
+  Timer { id: linger; interval: 60000 }
+  onSharingChanged: {
+    if (root.sharing) linger.stop()
+    else if (helperProc.running) linger.start()
+    root.push(true)
+  }
+
   WidgetButton {
     id: button
     anchors.fill: parent
@@ -157,7 +201,7 @@ BarWidget {
       : !root.sharing ? strings.t(root.chosen ? "tooltip.off" : "tooltip.firstRun")
       : !root.connected ? strings.t("tooltip.waiting")
       : root.sent ? strings.t("tooltip.song").arg(Track.plain(root.sent.artist ? root.sent.artist + " – " + root.sent.title : root.sent.title))
-      : root.skipped ? strings.t("tooltip.skipped").arg(Track.plain(root.skipped.identity))
+      : root.skipped ? strings.t("tooltip.skipped").arg(Track.plain(Track.shortName(root.skipped.identity)))
       : strings.t("tooltip.idle")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.toggle()
@@ -166,13 +210,15 @@ BarWidget {
     }
   }
 
-  PopupCard {
+  // Not a PopupCard: those don't get the keyboard.
+  KeyboardPanel {
     id: popup
     anchorItem: root
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(340))
+    focusTarget: power
+    contentWidth: popup.fittedContentWidth(Style.space(360))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Flickable {
@@ -181,56 +227,49 @@ BarWidget {
       interactive: contentHeight > height
       clip: interactive
       boundsBehavior: Flickable.StopAtBounds
+      Keys.onEscapePressed: root.close()
+      Keys.onUpPressed: step(false)
+      Keys.onDownPressed: step(true)
+      function step(forward) {
+        var item = column.Window.activeFocusItem
+        var next = item ? item.nextItemInFocusChain(forward) : null
+        if (next) next.forceActiveFocus(Qt.TabFocusReason)
+      }
 
       Column {
         id: column
         width: parent.width
-        spacing: Style.space(12)
+        spacing: Style.space(10)
 
+        // Focused when the panel opens, so Space turns sharing on or off right away.
         Item {
+          id: power
           width: parent.width
-          implicitHeight: Math.max(heading.implicitHeight, power.implicitHeight)
+          implicitHeight: Math.max(heading.implicitHeight, powerSwitch.implicitHeight)
+          activeFocusOnTab: true
+          onActiveFocusChanged: if (!activeFocus && root.popupOpen) root.usingKeys = true
+          Keys.onReturnPressed: root.toggle()
+          Keys.onEnterPressed: root.toggle()
+          Keys.onSpacePressed: root.toggle()
           PanelText {
             id: heading
-            anchors { left: parent.left; right: power.left; verticalCenter: parent.verticalCenter }
-            text: strings.t("tooltip.idle")
-            font.pixelSize: Style.font.subtitle
-            font.bold: true
+            anchors { left: parent.left; right: powerSwitch.left; rightMargin: Style.space(12); verticalCenter: parent.verticalCenter }
+            wrapMode: Text.Wrap
+            maximumLineCount: 4
+            font.bold: root.sharing && root.connected && root.sent !== null
+            text: root.summary()
           }
           ToggleSwitch {
-            id: power
+            id: powerSwitch
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            foreground: Commons.Color.popups.text
             checked: root.sharing
+            hasCursor: power.activeFocus && root.usingKeys
             onToggled: root.toggle()
           }
         }
 
-        Column {
-          width: parent.width
-          spacing: Style.space(2)
-          PanelSectionHeader { foreground: Commons.Color.popups.text; text: strings.t("panel.now") }
-          PanelText {
-            width: parent.width
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            text: !root.configured ? strings.t("tooltip.noApp")
-              : !root.sharing ? strings.t("tooltip.off")
-              : !root.connected ? strings.t("tooltip.waiting")
-              : root.sent ? Track.songLine(root.sent.title, root.sent.artist)
-              : strings.t("panel.nothing")
-          }
-        }
-
-        PanelSeparator { foreground: Commons.Color.popups.text }
-
-        PanelSectionHeader { foreground: Commons.Color.popups.text; text: strings.t("panel.sources") }
-
-        PanelText {
-          visible: root.sources.length === 0
-          width: parent.width
-          wrapMode: Text.Wrap
-          text: strings.t("panel.noSources")
-        }
+        PanelSeparator { visible: root.sources.length > 0; foreground: Commons.Color.popups.text }
 
         // Counted, not handed the rows: a new song then updates a row in place
         // instead of rebuilding it under the pointer.
@@ -239,77 +278,136 @@ BarWidget {
           delegate: Column {
             id: row
             required property int index
-            readonly property var source: root.sources[index] || ({ name: "", title: "", choice: "", bus: "", ready: false })
+            readonly property var source: root.sources[index] || ({ name: "", title: "", choice: "", bus: "", entry: "" })
             readonly property bool current: root.connected && root.sent !== null && root.player !== null
               && String(root.player.identity) === source.name
+            // Playing and allowed, but another one is shared: click to share this one instead.
+            readonly property bool offered: root.sharing && root.connected && source.ready === true && !current
+            readonly property bool unfolded: source.name !== "" && root.expanded === source.name
             width: column.width
-            spacing: Style.space(4)
+            spacing: Style.space(6)
 
-            // Name and song: click to share this one instead of the current one.
             Item {
-              id: pick
-              readonly property bool offered: root.sharing && root.connected && row.source.ready && !row.current
-              readonly property bool hot: offered && (pickArea.containsMouse || activeFocus)
-              function share() { if (offered) root.shareNow(row.source.bus) }
+              id: line
+              readonly property bool hot: row.offered && (area.containsMouse || activeFocus)
+              function share() { if (row.offered) root.shareNow(row.source.bus) }
               width: parent.width
-              implicitHeight: nameText.implicitHeight + (titleText.visible ? titleText.implicitHeight + Style.space(4) : 0)
-              activeFocusOnTab: offered
+              implicitHeight: Math.max(labels.implicitHeight, choiceButton.implicitHeight)
+              activeFocusOnTab: row.offered
               Keys.onReturnPressed: share()
               Keys.onEnterPressed: share()
               Keys.onSpacePressed: share()
+
               MouseArea {
-                id: pickArea
-                anchors.fill: parent
-                enabled: pick.offered
+                id: area
+                anchors { fill: parent; rightMargin: choiceButton.width }
+                enabled: row.offered
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: pick.share()
+                onClicked: line.share()
               }
-              PanelText {
-                id: nameText
-                anchors { left: parent.left; right: stateText.left; rightMargin: Style.space(8) }
-                text: row.source.name
-                font.bold: true
+              Item {
+                id: appIcon
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                width: Style.space(34)
+                height: Style.space(24)
+                opacity: labels.opacity
+                Image {
+                  id: appImage
+                  width: parent.height
+                  height: parent.height
+                  sourceSize: Qt.size(width * 2, height * 2)
+                  fillMode: Image.PreserveAspectFit
+                  asynchronous: true
+                  source: root.iconFor(row.source)
+                }
+                PanelText { // terminal players have no icon of their own
+                  visible: appImage.status !== Image.Ready && appImage.status !== Image.Loading
+                  width: parent.height
+                  anchors.verticalCenter: parent.verticalCenter
+                  horizontalAlignment: Text.AlignHCenter
+                  font.pixelSize: Style.font.icon
+                  text: "\u{F075A}"
+                }
               }
-              PanelText {
-                id: stateText
-                anchors { right: parent.right; baseline: nameText.baseline }
-                font.pixelSize: Style.font.caption
-                font.underline: pick.hot
-                color: row.current || pick.hot ? Commons.Color.accent : Commons.Color.popups.text
-                text: row.current ? strings.t("panel.sharing")
-                  : pick.offered ? strings.t("panel.share")
-                  : !row.source.running ? strings.t("panel.notRunning")
-                  : row.source.playing && row.source.choice === "music" && !row.source.music ? strings.t("panel.notMusic")
-                  : ""
+              Column {
+                id: labels
+                anchors { left: appIcon.right; right: choiceButton.left; rightMargin: Style.space(8); verticalCenter: parent.verticalCenter }
+                spacing: Style.space(2)
+                opacity: row.source.playing ? 1 : 0.6
+                Item {
+                  width: parent.width
+                  implicitHeight: nameText.implicitHeight
+                  PanelText {
+                    id: nameText
+                    anchors.left: parent.left
+                    width: Math.min(implicitWidth, parent.width)
+                    text: Track.shortName(row.source.name)
+                    font.bold: true
+                  }
+                  PanelText {
+                    anchors { left: nameText.right; leftMargin: Style.space(8); right: parent.right; baseline: nameText.baseline }
+                    font.pixelSize: Style.font.caption
+                    font.underline: line.hot
+                    color: row.current || line.hot ? Commons.Color.accent : Commons.Color.popups.text
+                    text: (row.source.playing ? "\u{F040A} " : row.source.running ? "\u{F03E4} " : "") + (row.current ? strings.t("panel.sharing")
+                      : row.offered ? strings.t("panel.share")
+                      : !row.source.running ? strings.t("panel.notRunning")
+                      : !row.source.playing ? strings.t("panel.paused")
+                      : row.source.choice !== "music" || row.source.music ? ""
+                      : row.source.waiting ? strings.t("panel.noTitle") : strings.t("panel.notMusic"))
+                  }
+                }
+                PanelText {
+                  visible: text !== ""
+                  width: parent.width
+                  font.pixelSize: Style.font.caption
+                  text: row.source.title || ""
+                }
               }
-              PanelText {
-                id: titleText
-                visible: text !== ""
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                font.pixelSize: Style.font.caption
-                text: row.source.title || ""
+              Button {
+                id: choiceButton
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                focusable: true
+                bordered: true
+                foreground: Commons.Color.popups.text
+                fontSize: Style.font.caption
+                text: root.choiceName(row.source.choice) + (row.unfolded ? " \u{F0143}" : " \u{F0140}")
+                onClicked: root.expanded = row.unfolded ? "" : row.source.name
               }
             }
+
+            // Unfolds in the row: a floating list would be cut off at the panel's edge.
             ButtonGroup {
+              visible: row.unfolded
+              x: appIcon.width
               foreground: Commons.Color.popups.text
               fontSize: Style.font.caption
               spacing: Style.space(6)
               value: row.source.choice
               // A `players` setting replaces the music rule, so there's no "music only" then.
-              options: (Track.names(root.onlyPlayers).length ? [] : [{ value: "music", label: strings.t("panel.music") }])
-                .concat([{ value: "all", label: strings.t("panel.all") }, { value: "never", label: strings.t("panel.never") }])
+              options: (Track.names(root.onlyPlayers).length ? ["all", "never"] : ["music", "all", "never"])
+                .map(function(c) { return { value: c, label: root.choiceName(c) } })
               onChanged: function(value) { root.save(Track.choose(row.source.name, value, root.ignoredPlayers, root.extraPlayers)) }
             }
+            PanelText {
+              visible: row.unfolded
+              x: appIcon.width
+              width: parent.width - x
+              wrapMode: Text.Wrap
+              font.pixelSize: Style.font.caption
+              text: root.choiceMeaning(row.source.choice)
+            }
+            // Before the choice is made, not only after it.
+            PanelText {
+              visible: row.unfolded && row.source.choice !== "all"
+              x: appIcon.width
+              width: parent.width - x
+              wrapMode: Text.Wrap
+              font.pixelSize: Style.font.caption
+              text: strings.t("panel.note")
+            }
           }
-        }
-
-        PanelText {
-          visible: root.sources.length > 0
-          width: parent.width
-          wrapMode: Text.Wrap
-          font.pixelSize: Style.font.caption
-          text: strings.t("panel.note")
         }
       }
     }
