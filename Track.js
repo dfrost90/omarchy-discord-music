@@ -178,8 +178,13 @@ function sources(players, only, ignored, allowed, windows) {
 
 // The rows worth showing: what plays, and what has played since the panel opened (`seen`
 // names), so a row doesn't vanish under the pointer when paused or between two songs.
-function listed(rows, seen) {
-  return rows.filter(function(r) { return r.playing || seen.indexOf(r.name) >= 0 })
+// A single one is already in the header, so it's left out unless there's something to
+// choose (it isn't clearly music) or to undo (an earlier choice).
+function listed(rows, seen, only) {
+  var list = rows.filter(function(r) { return r.playing || seen.indexOf(r.name) >= 0 })
+  if (list.length !== 1) return list
+  var r = list[0], chosen = r.choice !== "music" && !names(only).length
+  return chosen || (r.playing && !r.ready && !r.waiting) ? list : []
 }
 
 // Why nothing is being shared, from the panel's rows: the text's key and the player it's about.

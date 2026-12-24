@@ -53,7 +53,7 @@ BarWidget {
   readonly property var openPlayers: popupOpen || popup.visible
     ? Track.sources(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers, root.windows) : []
   property var seen: [] // names of those that have played since the panel opened
-  readonly property var sources: Track.listed(openPlayers, seen)
+  readonly property var sources: Track.listed(openPlayers, seen, onlyPlayers)
   onOpenPlayersChanged: {
     var fresh = openPlayers.filter(function(row) { return row.playing && seen.indexOf(row.name) < 0 })
     if (fresh.length) seen = seen.concat(fresh.map(function(row) { return row.name }))
@@ -141,7 +141,7 @@ BarWidget {
     if (root.discordClosed) return strings.t(root.discordApp ? "tooltip.closed" : "panel.needsApp")
     if (!root.connected) return strings.t("tooltip.waiting")
     if (root.sent) return root.sent.title
-    var why = Track.whyNothing(root.sources), name = Track.shortName(why.name)
+    var why = Track.whyNothing(root.openPlayers), name = Track.shortName(why.name)
     return why.key === "waiting" ? strings.t("panel.waiting")
       : why.key === "skipped" ? strings.t("panel.skipped").arg(name)
       : why.key === "blocked" ? strings.t("panel.blocked").arg(name)

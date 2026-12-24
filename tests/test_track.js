@@ -179,11 +179,18 @@ const rows = T.sources([paused, chrome, null, ff, { identity: "" }], [], ["VLC",
 assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.music, r.choice]), [
   ["Mozilla firefox", true, true, "music"], ["Chromium", true, false, "never"]]) // closed players aren't listed
 assert.deepStrictEqual([rows[0].title, rows[0].artist], ["Song", "Band"])
-// listed: only what plays, or has played since the panel opened
-const both = T.sources([paused, chrome], [], [], [], [])
-assert.deepStrictEqual(T.listed(both, []).map((r) => r.name), ["Chromium"])
-assert.deepStrictEqual(T.listed(both, [paused.identity]).length, 2)
-assert.deepStrictEqual(T.listed([], ["Chromium"]), [])
+// listed: what plays, or has played since the panel opened, unless the header says it all
+const listed = (list, seen, allow, only, windows) =>
+  T.listed(T.sources(list, only || [], [], allow || [], windows || []), seen || [], only || []).map((r) => r.name)
+assert.deepStrictEqual(listed([paused, chrome]), ["Chromium"])                 // not music: something to choose
+assert.deepStrictEqual(listed([paused, chrome], [paused.identity]), ["Mozilla firefox", "Chromium"])
+assert.deepStrictEqual(listed([ff]), [])                                       // the only one, and shared
+assert.deepStrictEqual(listed([ff, chrome]), ["Mozilla firefox", "Chromium"])
+assert.deepStrictEqual(listed([paused], [paused.identity]), [])
+assert.deepStrictEqual(listed([chrome], [], ["Chromium"]), ["Chromium"])       // set to "all": can be undone
+assert.deepStrictEqual(listed([chrome], [], [], ["Chromium"]), [])             // from `players`: nothing to undo
+assert.deepStrictEqual(listed([app()], [], [], [], win("YouTube Music")), [])  // an ad
+assert.deepStrictEqual(listed([], ["Chromium"]), [])
 // what can be shared now, and which of several players with one name stands for them
 const ready = (list, allow) => T.sources(list, [], [], allow || [], []).map((r) => [r.bus, r.ready])
 const named = (bus, over) => Object.assign({}, chrome, { dbusName: bus }, over)
