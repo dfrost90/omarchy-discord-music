@@ -5,7 +5,6 @@
   "tooltip.firstRun": "Müziğinizi Discord’da paylaşmak için tıklayın",
   "tooltip.noApp": "Discord uygulama kimliği eksik",
   "panel.never": "Asla",
-  "panel.notMusic": "Müzik değil",
   "panel.idle": "Hiçbir şey çalmıyor",
   "panel.skipped": "%1 çalıyor, ancak müzik olduğu net değil",
   "panel.blocked": "%1 çalıyor, ancak “Asla” olarak ayarlı",

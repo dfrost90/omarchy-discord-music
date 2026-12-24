@@ -129,6 +129,15 @@ assert.strictEqual(T.keepPick("a", "a", 9000), "")
 assert.strictEqual(T.keepPick("", "a", 700), "")
 assert.strictEqual(pick(["a", "b", "a"]), one)                                                 // picked, though b started later
 assert.strictEqual(pick(["a", "b", "a"], [Object.assign({}, one, { isPlaying: false }), two]), two) // and it stopped
+// a click shares what isn't clearly music too, but not refused players or ads
+const click = (p, ignored, windows, only) => T.pickPlayer([one, p], only || [], ignored || [], [], windows || [], p.dbusName)
+const video = Object.assign({}, chrome, { dbusName: "org.mpris.MediaPlayer2.chromium.instance7" })
+assert.strictEqual(click(video), video)
+assert.strictEqual(click(Object.assign({}, video, { isPlaying: false })), one)
+assert.strictEqual(click(video, ["Chromium"]), one)
+assert.strictEqual(click(video, [], [], [one.identity]), one)
+assert.strictEqual(click(video, [], [{ appId: "chrome-music.youtube.com__watch-Default", title: "YouTube Music" }]), one)
+assert.strictEqual(T.pickPlayer([video, one], [], [], [], [], ""), one)
 // the real host decides, not how the address starts
 for (const url of ["https://music.youtube.com:x@evil.example/video", "https://music.youtube.com@evil.example/", "https://music.youtube.com:443@evil.example/",
   "https://me:pw@music.youtube.com/", "https://music.youtube.com:8443/", "https://music.youtube.com\\@evil.example/", "https://evil.example\\.music.youtube.com/",

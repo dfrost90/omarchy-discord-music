@@ -5,7 +5,6 @@
   "tooltip.firstRun": "点击即可在 Discord 上分享你的音乐",
   "tooltip.noApp": "缺少 Discord 应用 ID",
   "panel.never": "从不",
-  "panel.notMusic": "不是音乐",
   "panel.idle": "没有正在播放的内容",
   "panel.skipped": "%1 正在播放，但无法确定是音乐",
   "panel.blocked": "%1 正在播放，但已设为“从不”",

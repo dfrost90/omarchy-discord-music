@@ -5,7 +5,6 @@
   "tooltip.firstRun": "クリックして Discord で音楽を共有",
   "tooltip.noApp": "Discord アプリケーション ID がありません",
   "panel.never": "なし",
-  "panel.notMusic": "音楽ではありません",
   "panel.idle": "再生中のものはありません",
   "panel.skipped": "%1 を再生中ですが、音楽とは判断できません",
   "panel.blocked": "%1 を再生中ですが、「なし」に設定されています",

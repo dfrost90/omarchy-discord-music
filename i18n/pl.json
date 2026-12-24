@@ -5,7 +5,6 @@
   "tooltip.firstRun": "Kliknij, aby udostępniać muzykę na Discordzie",
   "tooltip.noApp": "Brak identyfikatora aplikacji Discord",
   "panel.never": "Nigdy",
-  "panel.notMusic": "To nie muzyka",
   "panel.idle": "Nic nie jest odtwarzane",
   "panel.skipped": "%1 odtwarza, ale to nie jest wyraźnie muzyka",
   "panel.blocked": "%1 odtwarza, ale ma ustawienie „Nigdy”",

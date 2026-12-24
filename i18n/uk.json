@@ -5,7 +5,6 @@
   "tooltip.firstRun": "Натисніть, щоб ділитися музикою в Discord",
   "tooltip.noApp": "Немає ID застосунку Discord",
   "panel.never": "Ніколи",
-  "panel.notMusic": "Не музика",
   "panel.idle": "Нічого не відтворюється",
   "panel.skipped": "%1 грає, але це не схоже на музику",
   "panel.blocked": "%1 грає, але для нього вибрано «Ніколи»",

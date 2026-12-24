@@ -5,7 +5,6 @@
   "tooltip.firstRun": "Klik for at dele din musik på Discord",
   "tooltip.noApp": "Discord-app-id mangler",
   "panel.never": "Aldrig",
-  "panel.notMusic": "Ikke musik",
   "panel.idle": "Intet afspilles",
   "panel.skipped": "%1 spiller, men det er ikke tydeligt musik",
   "panel.blocked": "%1 spiller, men er sat til ”Aldrig”",

@@ -122,10 +122,20 @@ function keepPick(picked, name, stoppedFor) {
   return picked === name && stoppedFor >= 3000 ? "" : picked
 }
 
-// Player whose song we share: the first playing one that qualifies. `ignored`
+// Whether a click may share it: anything playing, even if it isn't clearly music, except
+// refused players and YouTube Music's ads.
+function canPick(player, only, ignored, allowed, windows) {
+  return !!player.isPlaying && choice(player, only, ignored, allowed) !== "never"
+    && (shared(player, only, ignored, allowed, windows) || !musicWindows(player, windows).length)
+}
+
+// Player whose song we share: the one `picked` in the panel (its D-Bus name), or else
+// the first playing one that qualifies. `ignored`
 // always wins; `allowed` adds to the default rule, or to `only`, which replaces
 // that rule when it lists players. Names compare case-insensitively.
-function pickPlayer(players, only, ignored, allowed, windows) {
+function pickPlayer(players, only, ignored, allowed, windows, picked) {
+  var chosen = picked && Array.from(players || []).find(function(p) { return p && p.dbusName === picked })
+  if (chosen && canPick(chosen, only, ignored, allowed, windows)) return chosen
   for (var i = 0; i < (players || []).length; i++) {
     var p = players[i]
     if (p && p.isPlaying && shared(p, only, ignored, allowed, windows)) return p
@@ -166,7 +176,7 @@ function sources(players, only, ignored, allowed, windows) {
     // Of several with one name, show one that can be shared, or else one that plays.
     if (at >= 0 && (rows[at].ready || !(ready || (playing && !rows[at].playing)))) return
     var row = { name: String(player.identity), title: songLine(player.trackTitle, ""), artist: songLine("", player.trackArtist),
-      bus: String(player.dbusName || ""), entry: String(player.desktopEntry || ""), playing: playing, ready: ready, music: isMusic(player, windows),
+      bus: String(player.dbusName || ""), entry: String(player.desktopEntry || ""), playing: playing, ready: ready, pickable: canPick(player, only, ignored, allowed, windows), music: isMusic(player, windows),
       waiting: playing && musicWindows(player, windows).length > 0 && !isMusic(player, windows),
       choice: choice(player, only, ignored, allowed) }
     if (at >= 0) rows[at] = row

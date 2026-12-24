@@ -43,7 +43,7 @@ Then:
 - **Bright icon**: a song is on your profile now. **Dimmed**: nothing is, because
   nothing plays, sharing is off or Discord isn't running. Hover for details.
 - **Several players at once**: the one you started last is shared. To share
-  another one that's playing, click it in the panel; it stays shared until it
+  another one that's playing, click it in the panel, even if it isn't clearly music; it stays shared until it
   stops, even if others start.
 - Songs from YouTube Music in browsers that report the page address, such as
   Firefox, get a **Listen on YouTube Music** button. Discord shows it to others,
@@ -77,7 +77,8 @@ and apps not on the list.
 **Chromium, Chrome and other Chromium-based browsers** don't report which page is
 playing. YouTube Music in its own web app window is recognized by that window's
 title; everything else in them is skipped, even on a music site. To share the rest,
-choose **All** for the browser in the panel. That includes videos.
+click the browser in the panel, which lasts until it stops, or choose **All** for
+it, which lasts for good and includes videos.
 
 ## Settings
 
@@ -110,7 +111,8 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 ## Privacy
 
 - Nothing is shared until you turn it on, and by default only music (see
-  above). Anything else is shared only if you choose **All** for its player
+  above). Anything else is shared only if you click it in the panel, until it
+  stops, or choose **All** for its player
   or list it in the settings.
 - The song's title, artist, album, cover address, YouTube Music link and position go only to the
   Discord app on your computer, which shows them on your profile.

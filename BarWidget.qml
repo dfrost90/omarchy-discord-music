@@ -38,7 +38,7 @@ BarWidget {
   readonly property var players: Track.byLatest(Mpris.players ? Mpris.players.values : [], picked ? [picked].concat(latest) : latest)
   // Read only to recognize YouTube Music's own web app window; never sent anywhere.
   readonly property var windows: ToplevelManager.toplevels.values.map(function(w) { return { appId: w.appId, title: w.title } })
-  readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
+  readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows, picked)
   // Playing but neither shared nor refused.
   readonly property var skipped: player ? null : Track.skippedPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
   // Asked once per player: opening the panel settles it.
@@ -92,7 +92,7 @@ BarWidget {
 
   function toggle() { save({ sharing: !root.sharing }) }
 
-  // Shared until it stops, whatever else starts meanwhile.
+  // Shared until it stops, whatever else starts meanwhile, and whatever it plays.
   function prefer(bus) {
     root.latest = Track.started(root.latest, bus, Infinity)
     root.picked = bus
@@ -114,14 +114,6 @@ BarWidget {
 
   function choiceMeaning(choice) {
     return strings.t(choice === "all" ? "panel.aboutAll" : choice === "never" ? "panel.aboutNever" : "panel.aboutMusic")
-  }
-
-  // Said only when it needs explaining: what's paused or an ad is dimmed, and the shared one
-  // is marked. With nothing shared, the header already says why.
-  function stateOf(source) {
-    return source.choice === "never" ? strings.t("panel.never")
-      : !source.playing || source.ready || source.waiting || !root.live ? ""
-      : strings.t("panel.notMusic")
   }
 
   // The player's own app icon, or "". Looked up by name first: a browser started from
@@ -340,8 +332,8 @@ BarWidget {
               required property int index
               readonly property var source: root.sources[index] || ({ name: "", title: "", artist: "", choice: "", bus: "", entry: "" })
               readonly property bool current: root.live && root.player !== null && String(root.player.identity) === source.name
-              // Playing and allowed, but another one is shared: click to share this one instead.
-              readonly property bool offered: root.live && source.ready === true && !current
+              // Playing, but not shared: click to share it.
+              readonly property bool offered: root.sharing && source.pickable === true && !current
               property int overChoices: 0 // a button under the pointer may take the hover from the row
               readonly property bool pointed: hover.hovered || overChoices > 0 || activeFocus
               readonly property bool open: pointed || (source.name !== "" && root.selected === source.name)
@@ -427,7 +419,7 @@ BarWidget {
                 opacity: row.current ? 1 : 0.6
                 font.pixelSize: row.current ? Style.font.body : Style.font.caption
                 color: row.current ? Commons.Color.accent : Commons.Color.popups.text
-                text: row.current ? "\u{F040A}" : root.stateOf(row.source)
+                text: row.current ? "\u{F040A}" : row.source.choice === "never" ? strings.t("panel.never") : ""
               }
 
               Row {

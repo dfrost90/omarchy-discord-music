@@ -5,7 +5,6 @@
   "tooltip.firstRun": "Fai clic per condividere la tua musica su Discord",
   "tooltip.noApp": "ID applicazione Discord mancante",
   "panel.never": "Mai",
-  "panel.notMusic": "Non è musica",
   "panel.idle": "Nessuna riproduzione",
   "panel.skipped": "%1 è in riproduzione, ma non è chiaramente musica",
   "panel.blocked": "%1 è in riproduzione, ma è su “Mai”",
