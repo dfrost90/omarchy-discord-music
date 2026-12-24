@@ -34,7 +34,8 @@ BarWidget {
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("scripts/discord-presence.py")).replace(/^file:\/\//, ""))
   property var latest: [] // D-Bus names, most recently started first
   property var stoppedAt: ({})
-  readonly property var players: Track.byLatest(Mpris.players ? Mpris.players.values : [], latest)
+  property string picked: "" // the one chosen in the panel, ahead of those
+  readonly property var players: Track.byLatest(Mpris.players ? Mpris.players.values : [], picked ? [picked].concat(latest) : latest)
   // Read only to recognize YouTube Music's own web app window; never sent anywhere.
   readonly property var windows: ToplevelManager.toplevels.values.map(function(w) { return { appId: w.appId, title: w.title } })
   readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
@@ -52,6 +53,15 @@ BarWidget {
   readonly property var sources: popupOpen || popup.visible
     ? Track.sources(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers, root.windows) : []
   property bool connected: false
+  property bool discordClosed: false
+  readonly property bool live: sharing && connected && sent !== null
+  // The desktop app to offer when it's closed, or "". Not Omarchy's own "Discord"
+  // launcher: that's the web version, which no other program can send a status to.
+  readonly property string discordApp: ["discord", "com.discordapp.Discord", "discord_discord", "discord-ptb", "discord-canary",
+    "vesktop", "dev.vencord.Vesktop"].find(function(id) {
+      var app = DesktopEntries.applications.values.length ? DesktopEntries.byId(id) : null
+      return app && String(app.execString).indexOf("webapp") < 0
+    }) || ""
   property var sent: null
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
@@ -76,8 +86,11 @@ BarWidget {
 
   function toggle() { save({ sharing: !root.sharing }) }
 
-  // Counts as started last, so it's shared until another player starts or it stops.
-  function prefer(bus) { root.latest = Track.started(root.latest, bus, Infinity) }
+  // Shared until it stops, whatever else starts meanwhile.
+  function prefer(bus) {
+    root.latest = Track.started(root.latest, bus, Infinity)
+    root.picked = bus
+  }
 
   // On every screen's bar, since only one of them talks to Discord.
   function shareNow(bus) {
@@ -115,6 +128,7 @@ BarWidget {
   function summary() {
     if (!root.configured) return strings.t("tooltip.noApp")
     if (!root.sharing) return strings.t(root.chosen ? "tooltip.off" : "panel.welcome")
+    if (root.discordClosed) return strings.t(root.discordApp ? "tooltip.closed" : "panel.needsApp")
     if (!root.connected) return strings.t("tooltip.waiting")
     if (root.sent) return Track.songLine(root.sent.title, root.sent.artist)
     var why = Track.whyNothing(root.sources), name = Track.shortName(why.name)
@@ -138,8 +152,10 @@ BarWidget {
       readonly property string name: String(modelData.dbusName)
       readonly property bool playing: modelData.isPlaying
       function note() {
-        if (playing) root.latest = Track.started(root.latest, name, Date.now() - (root.stoppedAt[name] || 0))
-        else root.stoppedAt[name] = Date.now()
+        if (!playing) { root.stoppedAt[name] = Date.now(); return }
+        var stoppedFor = Date.now() - (root.stoppedAt[name] || 0)
+        root.latest = Track.started(root.latest, name, stoppedFor)
+        root.picked = Track.keepPick(root.picked, name, stoppedFor)
       }
       onPlayingChanged: note()
       Component.onCompleted: if (playing) note()
@@ -174,11 +190,16 @@ BarWidget {
     stdinEnabled: true
     stdout: SplitParser {
       // "standby": this screen's copy defers to another bar's copy, which is sharing.
-      onRead: function(line) { var w = String(line).trim(); root.connected = w === "connected" || w === "standby" }
+      onRead: function(line) {
+        var word = String(line).trim()
+        root.connected = word === "connected" || word === "standby"
+        root.discordClosed = word === "closed"
+      }
     }
     stderr: SplitParser { onRead: function(line) { console.warn("discord-music:", line) } }
     onRunningChanged: {
       root.connected = false
+      root.discordClosed = false
       if (!running && root.sharing && root.configured) restart.start() // it died
       if (running) { root.sent = null; root.push(true) }
     }
@@ -200,10 +221,11 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: "\u{F066F}"
-    dimmed: !(root.sharing && root.connected)
+    dimmed: !root.live && !root.asking // bright only while a song is on the profile
     active: root.asking
     tooltipText: !root.configured ? strings.t("tooltip.noApp")
       : !root.sharing ? strings.t(root.chosen ? "tooltip.off" : "tooltip.firstRun")
+      : root.discordClosed ? strings.t("tooltip.closed")
       : !root.connected ? strings.t("tooltip.waiting")
       : root.sent ? strings.t("tooltip.song").arg(Track.plain(root.sent.artist ? root.sent.artist + " – " + root.sent.title : root.sent.title))
       : root.skipped ? strings.t("tooltip.skipped").arg(Track.plain(Track.shortName(root.skipped.identity)))
@@ -261,7 +283,7 @@ BarWidget {
             anchors { left: parent.left; right: powerSwitch.left; rightMargin: Style.space(12); verticalCenter: parent.verticalCenter }
             wrapMode: Text.Wrap
             maximumLineCount: 4
-            font.bold: root.sharing && root.connected && root.sent !== null
+            font.bold: root.live
             text: root.summary()
           }
           ToggleSwitch {
@@ -272,6 +294,15 @@ BarWidget {
             hasCursor: power.activeFocus && root.usingKeys
             onToggled: root.toggle()
           }
+        }
+
+        Button {
+          visible: root.sharing && root.discordClosed && root.discordApp !== ""
+          focusable: true
+          bordered: true
+          foreground: Commons.Color.popups.text
+          text: strings.t("panel.open")
+          onClicked: Quickshell.execDetached(["env", "-u", "MALLOC_CONF", "gtk-launch", root.discordApp])
         }
 
         // Counted, not handed the rows: a new song then updates a row in place

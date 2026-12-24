@@ -16,5 +16,8 @@
   "panel.waiting": "Esperando el título",
   "panel.noTitle": "Aún sin título",
   "panel.paused": "En pausa",
-  "panel.welcome": "Actívalo para mostrar en tu perfil de Discord la música que escuchas. Solo se comparte música, salvo que elijas otra cosa."
+  "panel.welcome": "Actívalo para mostrar en tu perfil de Discord la música que escuchas. Solo se comparte música, salvo que elijas otra cosa.",
+  "tooltip.closed": "Discord no está abierto",
+  "panel.open": "Abrir Discord",
+  "panel.needsApp": "Se necesita la aplicación de escritorio de Discord. La versión web no puede mostrar tu música."
 }

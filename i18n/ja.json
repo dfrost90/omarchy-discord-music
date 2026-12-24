@@ -16,5 +16,8 @@
   "panel.waiting": "曲名を待っています",
   "panel.noTitle": "曲名なし",
   "panel.paused": "一時停止中",
-  "panel.welcome": "オンにすると、聴いている音楽が Discord のプロフィールに表示されます。変更しない限り、共有されるのは音楽だけです。"
+  "panel.welcome": "オンにすると、聴いている音楽が Discord のプロフィールに表示されます。変更しない限り、共有されるのは音楽だけです。",
+  "tooltip.closed": "Discord が起動していません",
+  "panel.open": "Discord を開く",
+  "panel.needsApp": "Discord のデスクトップアプリが必要です。ウェブ版では音楽を表示できません。"
 }

@@ -16,5 +16,8 @@
   "panel.waiting": "Wachten op de titel",
   "panel.noTitle": "Nog geen titel",
   "panel.paused": "Gepauzeerd",
-  "panel.welcome": "Zet dit aan om de muziek die je luistert op je Discord-profiel te tonen. Alleen muziek wordt gedeeld, tenzij je anders kiest."
+  "panel.welcome": "Zet dit aan om de muziek die je luistert op je Discord-profiel te tonen. Alleen muziek wordt gedeeld, tenzij je anders kiest.",
+  "tooltip.closed": "Discord is niet actief",
+  "panel.open": "Discord openen",
+  "panel.needsApp": "Hiervoor is de desktop-app van Discord nodig. De webversie kan je muziek niet tonen."
 }

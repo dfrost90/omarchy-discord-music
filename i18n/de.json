@@ -16,5 +16,8 @@
   "panel.waiting": "Warten auf den Songtitel",
   "panel.noTitle": "Noch kein Titel",
   "panel.paused": "Pausiert",
-  "panel.welcome": "Schalte dies ein, um deine Musik in deinem Discord-Profil zu zeigen. Nur Musik wird geteilt, außer du wählst etwas anderes."
+  "panel.welcome": "Schalte dies ein, um deine Musik in deinem Discord-Profil zu zeigen. Nur Musik wird geteilt, außer du wählst etwas anderes.",
+  "tooltip.closed": "Discord läuft nicht",
+  "panel.open": "Discord öffnen",
+  "panel.needsApp": "Dafür ist die Discord-Desktop-App nötig. Die Webversion kann deine Musik nicht anzeigen."
 }

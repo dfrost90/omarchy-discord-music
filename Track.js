@@ -116,6 +116,12 @@ function started(latest, name, stoppedFor) {
   return [name].concat(latest.filter(function(n) { return n !== name })).slice(0, 20)
 }
 
+// The player picked in the panel, after player `name` starts. The pick holds, whatever else
+// starts, until it has stopped for longer than the moment between two songs.
+function keepPick(picked, name, stoppedFor) {
+  return picked === name && stoppedFor >= 3000 ? "" : picked
+}
+
 // Player whose song we share: the first playing one that qualifies. `ignored`
 // always wins; `allowed` adds to the default rule, or to `only`, which replaces
 // that rule when it lists players. Names compare case-insensitively.

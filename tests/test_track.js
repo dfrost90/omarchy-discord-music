@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, whyNothing, shortName, withName, byLatest, started, musicLink }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, whyNothing, shortName, withName, byLatest, started, keepPick, musicLink }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -122,6 +122,13 @@ assert.deepStrictEqual(T.byLatest(null, []), [])
 assert.deepStrictEqual(T.started(["b"], "a", Infinity), ["a", "b"])
 assert.deepStrictEqual(T.started(["b", "a"], "a", 700), ["b", "a"])  // next song, not a new start
 assert.deepStrictEqual(T.started(["b", "a"], "a", 9000), ["a", "b"])
+// a pick in the panel holds until it stops for longer than between songs
+assert.strictEqual(T.keepPick("a", "b", Infinity), "a")
+assert.strictEqual(T.keepPick("a", "a", 700), "a")
+assert.strictEqual(T.keepPick("a", "a", 9000), "")
+assert.strictEqual(T.keepPick("", "a", 700), "")
+assert.strictEqual(pick(["a", "b", "a"]), one)                                                 // picked, though b started later
+assert.strictEqual(pick(["a", "b", "a"], [Object.assign({}, one, { isPlaying: false }), two]), two) // and it stopped
 // the real host decides, not how the address starts
 for (const url of ["https://music.youtube.com:x@evil.example/video", "https://music.youtube.com@evil.example/", "https://music.youtube.com:443@evil.example/",
   "https://me:pw@music.youtube.com/", "https://music.youtube.com:8443/", "https://music.youtube.com\\@evil.example/", "https://evil.example\\.music.youtube.com/",

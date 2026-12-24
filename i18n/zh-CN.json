@@ -16,5 +16,8 @@
   "panel.waiting": "正在等待歌曲名",
   "panel.noTitle": "暂无歌曲名",
   "panel.paused": "已暂停",
-  "panel.welcome": "开启后，你听的音乐会显示在 Discord 个人资料中。除非你另行选择，否则只分享音乐。"
+  "panel.welcome": "开启后，你听的音乐会显示在 Discord 个人资料中。除非你另行选择，否则只分享音乐。",
+  "tooltip.closed": "Discord 未运行",
+  "panel.open": "打开 Discord",
+  "panel.needsApp": "需要 Discord 桌面应用。网页版无法显示你的音乐。"
 }

@@ -16,5 +16,8 @@
   "panel.waiting": "Şarkı adı bekleniyor",
   "panel.noTitle": "Henüz ad yok",
   "panel.paused": "Duraklatıldı",
-  "panel.welcome": "Dinlediğiniz müziği Discord profilinizde göstermek için açın. Siz aksini seçmedikçe yalnızca müzik paylaşılır."
+  "panel.welcome": "Dinlediğiniz müziği Discord profilinizde göstermek için açın. Siz aksini seçmedikçe yalnızca müzik paylaşılır.",
+  "tooltip.closed": "Discord çalışmıyor",
+  "panel.open": "Discord’u aç",
+  "panel.needsApp": "Bunun için Discord masaüstü uygulaması gerekir. Web sürümü müziğinizi gösteremez."
 }

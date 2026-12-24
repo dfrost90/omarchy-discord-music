@@ -4,7 +4,8 @@
 Reads one JSON object per line on stdin, from the bar widget:
   {"track": {"title", "artist", "album", "art", "link", "start", "end"}}   (ms epoch times)
   {"track": null}                                                   (clear)
-Writes one status word per line on stdout: "connected", "waiting", or
+Writes one status word per line on stdout: "connected", "closed"
+when Discord isn't running, "waiting" when it is but hasn't answered yet, or
 "standby" when another copy (the same widget on another screen's bar) is the
 one talking to Discord; a standby copy takes over if that one stops.
 Exits when stdin closes; Discord drops the activity with the connection.
@@ -143,8 +144,10 @@ class Discord:
         self.uid = os.getuid() if uid is None else uid
         self.sock = None
         self.frames = Frames()
+        self.running = False  # something listened on a socket at the last try
 
     def connect(self):
+        self.running = False
         for path in socket_paths(self.env):
             if not owned_socket(path, self.uid):
                 continue
@@ -154,6 +157,7 @@ class Discord:
                 sock.connect(path)
                 if peer_uid(sock) != self.uid:
                     raise OSError("socket belongs to another user")
+                self.running = True
                 sock.sendall(frame(OP_HANDSHAKE, {"v": 1, "client_id": self.client_id}))
                 frames = self._await_ready(sock)
                 if frames:
@@ -249,7 +253,7 @@ def main(argv):
             # Also after success, so a Discord that keeps hanging up isn't retried in a loop.
             next_try = time.monotonic() + RETRY_SECONDS
         if lock is not None:
-            new_status = "connected" if discord.sock else "waiting"
+            new_status = "connected" if discord.sock else "waiting" if discord.running else "closed"
         if new_status != status:
             status = new_status
             say(status)

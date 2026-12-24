@@ -16,5 +16,8 @@
   "panel.waiting": "Venter på sangtitlen",
   "panel.noTitle": "Ingen titel endnu",
   "panel.paused": "På pause",
-  "panel.welcome": "Slå til for at vise den musik, du hører, på din Discord-profil. Kun musik deles, medmindre du vælger andet."
+  "panel.welcome": "Slå til for at vise den musik, du hører, på din Discord-profil. Kun musik deles, medmindre du vælger andet.",
+  "tooltip.closed": "Discord kører ikke",
+  "panel.open": "Åbn Discord",
+  "panel.needsApp": "Dette kræver Discords skrivebordsapp. Webversionen kan ikke vise din musik."
 }

@@ -39,11 +39,11 @@ Then:
   shared. Open the panel to choose. You're asked once per player.
 - Choices are saved as this widget's own options in `~/.config/omarchy/shell.json`.
   The plugin changes no other configuration.
-- **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
-  Discord isn't running. Hover for details.
+- **Bright icon**: a song is on your profile now. **Dimmed**: nothing is, because
+  nothing plays, sharing is off or Discord isn't running. Hover for details.
 - **Several players at once**: the one you started last is shared. To share
-  another one that's playing, click its name in the panel. When the shared one
-  stops, the status goes back to another one that's still playing.
+  another one that's playing, click it in the panel; it stays shared until it
+  stops, even if others start.
 - Songs from YouTube Music in browsers that report the page address, such as
   Firefox, get a **Listen on YouTube Music** button. Discord shows it to others,
   not on your own profile.
@@ -134,6 +134,9 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 
 - Discord desktop (official client, Flatpak or Snap) running on the same
   machine, as the same user.
+  Omarchy's own **Discord** launcher opens the web version, which can't show a
+  status from other programs. Install the desktop app with
+  `omarchy pkg add discord`.
 - `python3`, already part of every Omarchy install.
 
 ## Remove

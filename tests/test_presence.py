@@ -190,11 +190,11 @@ class EndToEnd(unittest.TestCase):
     def test_second_copy_stands_by_then_takes_over(self):
         tmp = tempfile.mkdtemp()
         first = run_helper(tmp)
-        self.assertEqual(first.stdout.readline().strip(), "waiting")  # holds the lock, no Discord yet
+        self.assertEqual(first.stdout.readline().strip(), "closed")  # holds the lock, no Discord yet
         second = run_helper(tmp)
         self.assertEqual(second.stdout.readline().strip(), "standby")
         first.stdin.close(); self.assertEqual(first.wait(10), 0); first.stdout.close()
-        self.assertEqual(second.stdout.readline().strip(), "waiting")  # took over within a retry
+        self.assertEqual(second.stdout.readline().strip(), "closed")  # took over within a retry
         second.stdin.close(); self.assertEqual(second.wait(10), 0); second.stdout.close()
 
     def test_lock_file_is_private(self):
@@ -232,10 +232,19 @@ class EndToEnd(unittest.TestCase):
     def test_waits_without_discord(self):
         tmp = tempfile.mkdtemp()
         proc = run_helper(tmp)
-        self.assertEqual(proc.stdout.readline().strip(), "waiting")
+        self.assertEqual(proc.stdout.readline().strip(), "closed")
         proc.stdin.close()
         self.assertEqual(proc.wait(10), 0)
         proc.stdout.close()
+
+    def test_leftover_socket_counts_as_closed(self):
+        tmp = tempfile.mkdtemp()
+        s = socket.socket(socket.AF_UNIX)
+        s.bind(os.path.join(tmp, "discord-ipc-0"))
+        s.close()  # nobody listens, as after a crash
+        d = presence.Discord("123", env={"XDG_RUNTIME_DIR": tmp})
+        self.assertFalse(d.connect())
+        self.assertFalse(d.running)
 
     def test_rejects_bad_arguments(self):
         for args in (["abc"], ["123", "--covers"], []):
