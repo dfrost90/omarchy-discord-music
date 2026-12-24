@@ -4,8 +4,15 @@
   "tooltip.off": "Delen staat uit",
   "tooltip.firstRun": "Klik om je muziek op Discord te delen",
   "tooltip.noApp": "Discord-applicatie-ID ontbreekt",
-  "card.title": "%1 delen op Discord?",
-  "card.text": "Altijd delen toont alles wat het afspeelt op je profiel, ook video’s.",
-  "card.always": "Altijd delen",
-  "card.never": "Nooit delen"
+  "panel.now": "Nu op je profiel",
+  "panel.nothing": "Niets",
+  "panel.sources": "Bronnen",
+  "panel.noSources": "Speel iets af om het hier te zien",
+  "panel.music": "Alleen muziek",
+  "panel.all": "Alles",
+  "panel.never": "Nooit",
+  "panel.sharing": "Wordt gedeeld",
+  "panel.notRunning": "Niet actief",
+  "panel.notMusic": "Geen muziek",
+  "panel.note": "‘Alles’ deelt ook video’s."
 }

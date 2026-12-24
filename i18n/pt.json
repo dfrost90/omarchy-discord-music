@@ -4,8 +4,15 @@
   "tooltip.off": "Partilha desativada",
   "tooltip.firstRun": "Clique para partilhar a sua música no Discord",
   "tooltip.noApp": "Falta o ID da aplicação do Discord",
-  "card.title": "Partilhar %1 no Discord?",
-  "card.text": "Partilhar sempre mostra no seu perfil tudo o que reproduz, incluindo vídeos.",
-  "card.always": "Partilhar sempre",
-  "card.never": "Nunca partilhar"
+  "panel.now": "Agora no seu perfil",
+  "panel.nothing": "Nada",
+  "panel.sources": "Fontes",
+  "panel.noSources": "Reproduza algo para o ver aqui",
+  "panel.music": "Só música",
+  "panel.all": "Tudo",
+  "panel.never": "Nunca",
+  "panel.sharing": "A partilhar",
+  "panel.notRunning": "Não está aberto",
+  "panel.notMusic": "Não é música",
+  "panel.note": "“Tudo” também partilha vídeos."
 }

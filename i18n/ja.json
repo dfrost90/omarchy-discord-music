@@ -4,8 +4,15 @@
   "tooltip.off": "共有オフ",
   "tooltip.firstRun": "クリックして Discord で音楽を共有",
   "tooltip.noApp": "Discord アプリケーション ID がありません",
-  "card.title": "%1 を Discord で共有しますか？",
-  "card.text": "常に共有すると、動画を含め再生中のすべてがプロフィールに表示されます。",
-  "card.always": "常に共有",
-  "card.never": "共有しない"
+  "panel.now": "現在のプロフィール表示",
+  "panel.nothing": "なし",
+  "panel.sources": "ソース",
+  "panel.noSources": "再生するとここに表示されます",
+  "panel.music": "音楽のみ",
+  "panel.all": "すべて",
+  "panel.never": "共有しない",
+  "panel.sharing": "共有中",
+  "panel.notRunning": "未起動",
+  "panel.notMusic": "音楽ではありません",
+  "panel.note": "「すべて」では動画も共有されます。"
 }

@@ -4,8 +4,15 @@
   "tooltip.off": "Condivisione disattivata",
   "tooltip.firstRun": "Fai clic per condividere la tua musica su Discord",
   "tooltip.noApp": "ID applicazione Discord mancante",
-  "card.title": "Condividere %1 su Discord?",
-  "card.text": "Condividere sempre mostra sul tuo profilo tutto ciò che riproduce, video compresi.",
-  "card.always": "Condividi sempre",
-  "card.never": "Non condividere mai"
+  "panel.now": "Ora sul tuo profilo",
+  "panel.nothing": "Niente",
+  "panel.sources": "Sorgenti",
+  "panel.noSources": "Riproduci qualcosa per vederlo qui",
+  "panel.music": "Solo musica",
+  "panel.all": "Tutto",
+  "panel.never": "Mai",
+  "panel.sharing": "Condiviso",
+  "panel.notRunning": "Non in esecuzione",
+  "panel.notMusic": "Non è musica",
+  "panel.note": "“Tutto” condivide anche i video."
 }

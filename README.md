@@ -20,19 +20,21 @@ omarchy plugin add https://github.com/dfrost90/omarchy-discord-music.git --enabl
 
 Then:
 
-1. **Click the Discord icon** in the bar to start sharing. Nothing is shared
-   until you do.
+1. **Click the Discord icon** in the bar and turn on the switch. Nothing is
+   shared until you do.
 2. In Discord, **User Settings → Activity Privacy → Share my activity** must be on.
 
 ## Use
 
-- **Click the icon** to start or stop sharing. The choice is remembered as this
-  widget's `sharing` option in `~/.config/omarchy/shell.json` (the same thing
-  `omarchy bar set` writes).
+- **Click the icon** to open the panel. It shows what's on your profile now and
+  every player that's running, with a choice for each:
+  - **Music only** (the default) shares what is [clearly music](#what-gets-shared).
+  - **Everything** shares all it plays, **including videos**.
+  - **Never** shares nothing from it.
+- **Right-click the icon** to turn sharing on or off.
 - **Colored icon**: something is playing that isn't clearly music, so it isn't
-  shared. Click to choose **Always share** or **Never share** for that player.
-  You're asked once per player; right-click the icon while it plays to change
-  your answer. Answers are saved as this widget's `allow` and `ignore` options.
+  shared. Open the panel to choose. You're asked once per player.
+- Choices are saved as this widget's own options in `~/.config/omarchy/shell.json`.
   The plugin changes no other configuration.
 - **Bright icon**: your song is being shared. **Dimmed**: sharing is off, or
   Discord isn't running. Hover for details.
@@ -68,8 +70,8 @@ and apps not on the list.
 
 **Chromium, Chrome and other Chromium-based browsers** don't report which page is
 playing. YouTube Music in its own web app window is recognized by that window's
-title; everything else in them is skipped, even on a music site. To share the rest, click the colored icon while it plays and choose **Always share**.
-That shares everything it plays, **including videos**.
+title; everything else in them is skipped, even on a music site. To share the rest,
+choose **Everything** for the browser in the panel. That includes videos.
 
 ## Settings
 
@@ -77,10 +79,11 @@ Set with `omarchy bar set io.github.dfrost90.discord-music <key> <value> --json`
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `sharing` | `false` | Same as clicking the icon. |
-| `allow` | `[]` | Always share these players too, on top of the music rule. **Always share** adds to this. |
+| `sharing` | `false` | The switch in the panel. |
+| `allow` | `[]` | Always share these players too, on top of the music rule. **Everything** adds to this. |
 | `players` | `[]` | Share only these players instead of the music rule above (`allow` still adds to it), e.g. `'["Mozilla firefox", "mpv"]'`. Names are the players' MPRIS identities (see below). |
-| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players` and `allow`. **Never share** adds to this. |
+| `ignore` | `[]` | Never share these players, e.g. `'["Spotify"]'`. Wins over `players` and `allow`. **Never** adds to this. |
+| `asked` | `[]` | Players the colored icon has already asked about. |
 | `applicationId` | built in | Use your own Discord application instead. |
 
 To list the identities of the players running now:
@@ -100,8 +103,8 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 
 ## Privacy
 
-- Nothing is shared until you click the icon, and by default only music (see
-  above). Any other player is shared only if you choose **Always share** for it
+- Nothing is shared until you turn it on, and by default only music (see
+  above). Anything else is shared only if you choose **Everything** for its player
   or list it in the settings.
 - The song's title, artist, album, cover address, YouTube Music link and position go only to the
   Discord app on your computer, which shows them on your profile.

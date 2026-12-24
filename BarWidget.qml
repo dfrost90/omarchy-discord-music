@@ -38,11 +38,17 @@ BarWidget {
   // Read only to recognize YouTube Music's own web app window; never sent anywhere.
   readonly property var windows: ToplevelManager.toplevels.values.map(function(w) { return { appId: w.appId, title: w.title } })
   readonly property var player: Track.pickPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
-  // Playing but neither shared nor refused: the icon changes color to ask about it.
+  // Playing but neither shared nor refused.
   readonly property var skipped: player ? null : Track.skippedPlayer(root.players, onlyPlayers, ignoredPlayers, extraPlayers, root.windows)
-  readonly property bool asking: sharing && connected && skipped !== null
+  // Asked once per player: opening the panel settles it.
+  readonly property var askedPlayers: setting("asked", [])
+  readonly property var unasked: player ? null : Track.skippedPlayer(root.players, onlyPlayers,
+    Track.names(ignoredPlayers).concat(Track.names(askedPlayers)), extraPlayers, root.windows)
+  readonly property bool asking: sharing && connected && unasked !== null
   property bool popupOpen: false
-  property string askName: "" // kept while the card is open, even if playback stops
+  // Only worked out while the panel shows it.
+  readonly property var sources: popupOpen || popup.visible
+    ? Track.sources(Mpris.players ? Mpris.players.values : [], onlyPlayers, ignoredPlayers, extraPlayers, root.windows) : []
   property bool connected: false
   property var sent: null
 
@@ -56,30 +62,23 @@ BarWidget {
     helperProc.write(JSON.stringify({ track: next }) + "\n")
   }
 
-  function toggle() {
-    if (root.bar) root.bar.run("omarchy bar set " + root.moduleName + " sharing " + (root.sharing ? "false" : "true") + " --json")
+  // Saves this widget's settings in one write. Applied here first, so the panel
+  // answers at once; the same values then come back from shell.json.
+  function save(changes) {
+    var entry = { id: root.moduleName }
+    for (var key in root.settings) if (key !== "id") entry[key] = root.settings[key]
+    for (var changed in changes) entry[changed] = changes[changed]
+    root.settings = entry
+    if (root.bar && root.bar.shell) root.bar.shell.updateEntryInline(root.moduleName, entry)
   }
+
+  function toggle() { save({ sharing: !root.sharing }) }
 
   function close() { popupOpen = false }
 
-  // The card about the player that's asking, or else the one playing.
-  function ask() {
-    var target = root.skipped || root.player || Track.anyPlaying(root.players)
-    if (root.popupOpen || !root.sharing || !target) return close()
-    root.askName = String(target.identity)
-    root.popupOpen = true
-  }
-
-  function choose(share) {
-    close()
-    if (!root.bar) return
-    function save(key, list, included) {
-      return "omarchy bar set " + root.moduleName + " " + key + " "
-        + Util.shellQuote(JSON.stringify(Track.withName(list, root.askName, included))) + " --json"
-    }
-    var allow = save("allow", root.extraPlayers, share), ignore = save("ignore", root.ignoredPlayers, !share)
-    // Add before removing: in between, a player on neither list would be asked about again.
-    root.bar.run(share ? allow + " && " + ignore : ignore + " && " + allow)
+  function openPanel() {
+    if (root.asking) save({ asked: Track.withName(root.askedPlayers, String(root.unasked.identity), true) })
+    popupOpen = true
   }
 
   Instantiator {
@@ -151,8 +150,9 @@ BarWidget {
       : root.skipped ? strings.t("tooltip.skipped").arg(Track.plain(root.skipped.identity))
       : strings.t("tooltip.idle")
     onPressed: function(mouseButton) {
-      if (root.popupOpen || root.asking || mouseButton === Qt.RightButton) root.ask()
-      else root.toggle()
+      if (mouseButton === Qt.RightButton) root.toggle()
+      else if (root.popupOpen) root.close()
+      else root.openPanel()
     }
   }
 
@@ -162,52 +162,135 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(320))
+    contentWidth: popup.fittedContentWidth(Style.space(340))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
-    Column {
-      id: column
-      width: parent.width
-      spacing: Style.space(10)
+    Flickable {
+      anchors.fill: parent
+      contentHeight: column.implicitHeight
+      interactive: contentHeight > height
+      clip: interactive
+      boundsBehavior: Flickable.StopAtBounds
 
-      Text {
+      Column {
+        id: column
         width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.Wrap
-        text: strings.t("card.title").arg(Track.plain(root.askName))
-        color: Commons.Color.popups.text
-        font.family: Style.font.family
-        font.pixelSize: Style.font.subtitle
-        font.bold: true
-      }
-      Text {
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.Wrap
-        text: strings.t("card.text")
-        color: Commons.Color.popups.text
-        font.family: Style.font.family
-        font.pixelSize: Style.font.body
-      }
-      Row {
-        spacing: Style.space(8)
-        Button {
-          bordered: true
-          focusable: true
-          foreground: Commons.Color.popups.text
-          selected: Track.has(root.extraPlayers, { identity: root.askName })
-          text: strings.t("card.always")
-          onClicked: root.choose(true)
+        spacing: Style.space(12)
+
+        Item {
+          width: parent.width
+          implicitHeight: Math.max(heading.implicitHeight, power.implicitHeight)
+          PanelText {
+            id: heading
+            anchors { left: parent.left; right: power.left; verticalCenter: parent.verticalCenter }
+            text: strings.t("tooltip.idle")
+            font.pixelSize: Style.font.subtitle
+            font.bold: true
+          }
+          ToggleSwitch {
+            id: power
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            checked: root.sharing
+            onToggled: root.toggle()
+          }
         }
-        Button {
-          bordered: true
-          focusable: true
-          foreground: Commons.Color.popups.text
-          selected: Track.has(root.ignoredPlayers, { identity: root.askName })
-          text: strings.t("card.never")
-          onClicked: root.choose(false)
+
+        Column {
+          width: parent.width
+          spacing: Style.space(2)
+          PanelSectionHeader { foreground: Commons.Color.popups.text; text: strings.t("panel.now") }
+          PanelText {
+            width: parent.width
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            text: !root.configured ? strings.t("tooltip.noApp")
+              : !root.sharing ? strings.t("tooltip.off")
+              : !root.connected ? strings.t("tooltip.waiting")
+              : root.sent ? Track.songLine(root.sent.title, root.sent.artist)
+              : strings.t("panel.nothing")
+          }
+        }
+
+        PanelSeparator { foreground: Commons.Color.popups.text }
+
+        PanelSectionHeader { foreground: Commons.Color.popups.text; text: strings.t("panel.sources") }
+
+        PanelText {
+          visible: root.sources.length === 0
+          width: parent.width
+          wrapMode: Text.Wrap
+          text: strings.t("panel.noSources")
+        }
+
+        // Counted, not handed the rows: a new song then updates a row in place
+        // instead of rebuilding it under the pointer.
+        Repeater {
+          model: root.sources.length
+          delegate: Column {
+            id: row
+            required property int index
+            readonly property var source: root.sources[index] || ({ name: "", title: "", choice: "" })
+            readonly property bool current: root.connected && root.sent !== null && root.player !== null
+              && String(root.player.identity) === source.name
+            width: column.width
+            spacing: Style.space(4)
+
+            Item {
+              width: parent.width
+              implicitHeight: nameText.implicitHeight
+              PanelText {
+                id: nameText
+                anchors { left: parent.left; right: stateText.left; rightMargin: Style.space(8) }
+                text: row.source.name
+                font.bold: true
+              }
+              PanelText {
+                id: stateText
+                anchors { right: parent.right; baseline: nameText.baseline }
+                font.pixelSize: Style.font.caption
+                color: row.current ? Commons.Color.accent : Commons.Color.popups.text
+                text: row.current ? strings.t("panel.sharing")
+                  : !row.source.running ? strings.t("panel.notRunning")
+                  : row.source.playing && row.source.choice === "music" && !row.source.music ? strings.t("panel.notMusic")
+                  : ""
+              }
+            }
+            PanelText {
+              visible: text !== ""
+              width: parent.width
+              font.pixelSize: Style.font.caption
+              text: row.source.title || ""
+            }
+            ButtonGroup {
+              foreground: Commons.Color.popups.text
+              fontSize: Style.font.caption
+              spacing: Style.space(6)
+              value: row.source.choice
+              // A `players` setting replaces the music rule, so there's no "music only" then.
+              options: (Track.names(root.onlyPlayers).length ? [] : [{ value: "music", label: strings.t("panel.music") }])
+                .concat([{ value: "all", label: strings.t("panel.all") }, { value: "never", label: strings.t("panel.never") }])
+              onChanged: function(value) { root.save(Track.choose(row.source.name, value, root.ignoredPlayers, root.extraPlayers)) }
+            }
+          }
+        }
+
+        PanelText {
+          visible: root.sources.length > 0
+          width: parent.width
+          wrapMode: Text.Wrap
+          font.pixelSize: Style.font.caption
+          text: strings.t("panel.note")
         }
       }
     }
+  }
+
+  // Song and player names come from other programs, so never as markup.
+  component PanelText: Text {
+    textFormat: Text.PlainText
+    elide: Text.ElideRight
+    color: Commons.Color.popups.text
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
   }
 }

@@ -4,8 +4,15 @@
   "tooltip.off": "分享已关闭",
   "tooltip.firstRun": "点击即可在 Discord 上分享你的音乐",
   "tooltip.noApp": "缺少 Discord 应用 ID",
-  "card.title": "在 Discord 上分享 %1？",
-  "card.text": "始终分享会在你的个人资料中显示它播放的所有内容，包括视频。",
-  "card.always": "始终分享",
-  "card.never": "从不分享"
+  "panel.now": "你的个人资料当前显示",
+  "panel.nothing": "无",
+  "panel.sources": "来源",
+  "panel.noSources": "播放内容后会显示在这里",
+  "panel.music": "仅音乐",
+  "panel.all": "全部",
+  "panel.never": "从不",
+  "panel.sharing": "正在分享",
+  "panel.notRunning": "未运行",
+  "panel.notMusic": "不是音乐",
+  "panel.note": "“全部”也会分享视频。"
 }

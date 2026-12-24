@@ -4,8 +4,15 @@
   "tooltip.off": "Трансляцію вимкнено",
   "tooltip.firstRun": "Натисніть, щоб ділитися музикою в Discord",
   "tooltip.noApp": "Немає ID застосунку Discord",
-  "card.title": "Ділитися %1 у Discord?",
-  "card.text": "Якщо ділитися завжди, у вашому профілі буде видно все, що тут відтворюється, зокрема відео.",
-  "card.always": "Завжди ділитися",
-  "card.never": "Ніколи не ділитися"
+  "panel.now": "Зараз у вашому профілі",
+  "panel.nothing": "Нічого",
+  "panel.sources": "Джерела",
+  "panel.noSources": "Увімкніть щось, і воно з’явиться тут",
+  "panel.music": "Лише музика",
+  "panel.all": "Усе",
+  "panel.never": "Ніколи",
+  "panel.sharing": "Транслюється",
+  "panel.notRunning": "Не запущено",
+  "panel.notMusic": "Не музика",
+  "panel.note": "«Усе» показує також відео."
 }

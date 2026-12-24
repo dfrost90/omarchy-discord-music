@@ -4,8 +4,15 @@
   "tooltip.off": "Udostępnianie wyłączone",
   "tooltip.firstRun": "Kliknij, aby udostępniać muzykę na Discordzie",
   "tooltip.noApp": "Brak identyfikatora aplikacji Discord",
-  "card.title": "Udostępniać %1 na Discordzie?",
-  "card.text": "Udostępnianie zawsze pokazuje na profilu wszystko, co jest odtwarzane, także filmy.",
-  "card.always": "Zawsze udostępniaj",
-  "card.never": "Nigdy nie udostępniaj"
+  "panel.now": "Teraz na twoim profilu",
+  "panel.nothing": "Nic",
+  "panel.sources": "Źródła",
+  "panel.noSources": "Odtwórz coś, aby zobaczyć to tutaj",
+  "panel.music": "Tylko muzyka",
+  "panel.all": "Wszystko",
+  "panel.never": "Nigdy",
+  "panel.sharing": "Udostępniane",
+  "panel.notRunning": "Nieuruchomione",
+  "panel.notMusic": "To nie muzyka",
+  "panel.note": "„Wszystko” udostępnia także filmy."
 }

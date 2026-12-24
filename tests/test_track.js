@@ -1,7 +1,7 @@
 // Run: node tests/test_track.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Track.js"), "utf8").replace(".pragma library", "")
-const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, anyPlaying, withName, byLatest, started, musicLink }")()
+const T = new Function(src + "; return { pickPlayer, payload, changed, plain, youtubeThumb, isMusic, skippedPlayer, choice, sources, choose, songLine, withName, byLatest, started, musicLink }")()
 
 const ff = { identity: "Mozilla firefox", isPlaying: true, trackTitle: "Song", trackArtist: "Band",
   trackAlbum: "LP", trackArtUrl: "file:///x.png", position: 30, length: 200, lengthSupported: true,
@@ -100,8 +100,6 @@ assert.strictEqual(T.skippedPlayer([chrome], [], [], []), chrome)
 assert.strictEqual(T.skippedPlayer([chrome], [], [], ["Chromium"]), null)
 assert.strictEqual(T.skippedPlayer([chrome], [], ["Chromium"], []), null)             // ignored on purpose: no offer
 assert.strictEqual(T.skippedPlayer([Object.assign({}, chrome, { isPlaying: false })], [], [], []), null)
-assert.strictEqual(T.anyPlaying([paused, chrome]), chrome)
-assert.strictEqual(T.anyPlaying([paused]), null)
 assert.deepStrictEqual(T.withName([], "Chromium", true), ["Chromium"])
 assert.deepStrictEqual(T.withName(["mpv", "chromium"], "Chromium", true), ["mpv", "Chromium"]) // no duplicates
 assert.deepStrictEqual(T.withName(["mpv", "chromium"], "Chromium", false), ["mpv"])
@@ -164,6 +162,22 @@ assert.strictEqual(T.pickPlayer([app()], [], [], [], song).identity, "Chromium")
 assert.strictEqual(T.pickPlayer([app()], [], ["Chromium"], [], song), null)                         // ignore still wins
 assert.strictEqual(T.skippedPlayer([app()], [], [], [], win("YouTube Music")), null)                // no question during ads
 assert.strictEqual(T.skippedPlayer([app()], [], [], [], win("Clip", "chromium")).identity, "Chromium")
+// panel: what was chosen, one row per player name, and what a choice saves
+assert.strictEqual(T.choice(chrome, [], [], []), "music")
+assert.strictEqual(T.choice(chrome, [], [], ["chromium"]), "all")
+assert.strictEqual(T.choice(chrome, [], ["Chromium"], ["Chromium"]), "never")
+assert.strictEqual(T.choice(chrome, ["Chromium"], [], []), "all")
+assert.strictEqual(T.choice(chrome, ["Spotify"], [], []), "never")
+const rows = T.sources([paused, chrome, null, ff, { identity: "" }], [], ["VLC", "chromium"], "mpv", [])
+assert.deepStrictEqual(rows.map((r) => [r.name, r.playing, r.running, r.music, r.choice]), [
+  ["Mozilla firefox", true, true, true, "music"], ["Chromium", true, true, false, "never"], ["mpv", false, false, false, "all"], ["VLC", false, false, false, "never"]])
+assert.strictEqual(rows[0].title, "Band – Song")
+assert.deepStrictEqual(T.sources(null, null, null, null), [])
+assert.strictEqual(T.sources(Array.from({ length: 50 }, (_, i) => ({ identity: "p" + i })), [], [], []).length, 20)
+assert.deepStrictEqual(T.choose("Chromium", "all", ["chromium", "mpv"], []), { allow: ["Chromium"], ignore: ["mpv"] })
+assert.deepStrictEqual(T.choose("Chromium", "never", [], ["Chromium"]), { allow: [], ignore: ["Chromium"] })
+assert.deepStrictEqual(T.choose("Chromium", "music", ["Chromium"], ["Chromium"]), { allow: [], ignore: [] })
+assert.strictEqual(T.songLine("Song", ""), "Song")
 // button link: YouTube Music songs only, nothing but the video ID
 const link = "https://music.youtube.com/watch?v=AeedWEyMYYo"
 assert.strictEqual(T.musicLink(link + "&list=PRIVATE&si=TRACK"), link)
@@ -172,9 +186,11 @@ for (const url of ["https://www.youtube.com/watch?v=AeedWEyMYYo", "https://music
   assert.strictEqual(T.musicLink(url), "", url)
 assert.strictEqual(T.payload(yt, 0).link, link)
 // translations: only known texts, with the same placeholders as English
+const qml = fs.readFileSync(path.join(__dirname, "..", "BarWidget.qml"), "utf8")
 const i18n = path.join(__dirname, "..", "i18n"), read = (f) => JSON.parse(fs.readFileSync(path.join(i18n, f), "utf8")), en = read("en.json")
 for (const file of fs.readdirSync(i18n)) for (const [key, text] of Object.entries(read(file))) {
   assert.ok(key in en && text, file + " " + key)
   assert.strictEqual(text.split("%1").length, en[key].split("%1").length, file + " " + key)
 }
+for (const [, key] of qml.matchAll(/strings\.t\("([^"]+)"/g)) assert.ok(key in en, key)
 console.log("ok")

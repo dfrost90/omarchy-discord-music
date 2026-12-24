@@ -139,9 +139,42 @@ function skippedPlayer(players, only, ignored, allowed, windows) {
   return null
 }
 
-// First playing player at all, so an earlier "never share" can be changed.
-function anyPlaying(players) {
-  return (players || []).find(function(p) { return p && p.isPlaying && p.identity }) || null
+// What the user chose for a player: "never", "all" (everything it plays), or "music",
+// the default rule. A `players` setting replaces that rule, so then it's one or the other.
+function choice(player, only, ignored, allowed) {
+  if (has(ignored, player)) return "never"
+  if (has(allowed, player) || has(only, player)) return "all"
+  return names(only).length ? "never" : "music"
+}
+
+// Rows for the panel: every running player once by name, since choices are kept by
+// name, then those with a saved choice that aren't running. In the players' own
+// order, so rows don't move when another one starts.
+function sources(players, only, ignored, allowed, windows) {
+  var rows = [], seen = []
+  function add(player, running) {
+    var id = String(player.identity || "").toLowerCase()
+    if (!id) return
+    var at = seen.indexOf(id), playing = running && !!player.isPlaying
+    if (at >= 0 && (!playing || rows[at].playing)) return
+    var row = { name: String(player.identity), title: running ? songLine(player.trackTitle, player.trackArtist) : "",
+      playing: playing, running: running, music: running && isMusic(player, windows),
+      choice: choice(player, only, ignored, allowed) }
+    if (at >= 0) rows[at] = row
+    else if (rows.length < 20) { rows.push(row); seen.push(id) }
+  }
+  Array.from(players || []).forEach(function(p) { if (p) add(p, true) })
+  names(allowed).concat(names(ignored)).forEach(function(n) { add({ identity: String(n || "") }, false) })
+  return rows
+}
+
+// The `allow` and `ignore` settings after choosing for a player.
+function choose(name, picked, ignored, allowed) {
+  return { allow: withName(allowed, name, picked === "all"), ignore: withName(ignored, name, picked === "never") }
+}
+
+function songLine(title, artist) {
+  return [artist, title].map(squeeze).filter(function(t) { return t !== "" }).join(" – ").slice(0, 200)
 }
 
 // `list` with the player's name in it once, or not at all.

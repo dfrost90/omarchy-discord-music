@@ -4,8 +4,15 @@
   "tooltip.off": "Paylaşım kapalı",
   "tooltip.firstRun": "Müziğinizi Discord’da paylaşmak için tıklayın",
   "tooltip.noApp": "Discord uygulama kimliği eksik",
-  "card.title": "%1 Discord’da paylaşılsın mı?",
-  "card.text": "Her zaman paylaşmak, videolar dahil çaldığı her şeyi profilinizde gösterir.",
-  "card.always": "Her zaman paylaş",
-  "card.never": "Asla paylaşma"
+  "panel.now": "Şu anda profilinizde",
+  "panel.nothing": "Hiçbir şey",
+  "panel.sources": "Kaynaklar",
+  "panel.noSources": "Burada görmek için bir şey çalın",
+  "panel.music": "Yalnızca müzik",
+  "panel.all": "Her şey",
+  "panel.never": "Asla",
+  "panel.sharing": "Paylaşılıyor",
+  "panel.notRunning": "Çalışmıyor",
+  "panel.notMusic": "Müzik değil",
+  "panel.note": "“Her şey” videoları da paylaşır."
 }

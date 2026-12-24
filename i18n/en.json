@@ -6,8 +6,15 @@
   "tooltip.off": "Sharing off",
   "tooltip.firstRun": "Click to share your music on Discord",
   "tooltip.noApp": "Discord application ID missing",
-  "card.title": "Share %1 on Discord?",
-  "card.text": "Always sharing shows everything it plays on your profile, including videos.",
-  "card.always": "Always share",
-  "card.never": "Never share"
+  "panel.now": "On your profile now",
+  "panel.nothing": "Nothing",
+  "panel.sources": "Sources",
+  "panel.noSources": "Play something to see it here",
+  "panel.music": "Music only",
+  "panel.all": "Everything",
+  "panel.never": "Never",
+  "panel.sharing": "Sharing",
+  "panel.notRunning": "Not running",
+  "panel.notMusic": "Not music",
+  "panel.note": "“Everything” also shares videos."
 }

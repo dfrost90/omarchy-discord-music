@@ -4,8 +4,15 @@
   "tooltip.off": "Deling slået fra",
   "tooltip.firstRun": "Klik for at dele din musik på Discord",
   "tooltip.noApp": "Discord-app-id mangler",
-  "card.title": "Del %1 på Discord?",
-  "card.text": "Del altid viser alt, hvad den afspiller, på din profil, også videoer.",
-  "card.always": "Del altid",
-  "card.never": "Del aldrig"
+  "panel.now": "På din profil nu",
+  "panel.nothing": "Intet",
+  "panel.sources": "Kilder",
+  "panel.noSources": "Afspil noget for at se det her",
+  "panel.music": "Kun musik",
+  "panel.all": "Alt",
+  "panel.never": "Aldrig",
+  "panel.sharing": "Deles",
+  "panel.notRunning": "Kører ikke",
+  "panel.notMusic": "Ikke musik",
+  "panel.note": "”Alt” deler også videoer."
 }
