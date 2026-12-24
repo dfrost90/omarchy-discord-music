@@ -256,7 +256,7 @@ BarWidget {
     owner: root
     open: root.popupOpen
     focusTarget: power
-    contentWidth: popup.fittedContentWidth(Style.space(360))
+    contentWidth: popup.fittedContentWidth(Style.space(300))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Flickable {
