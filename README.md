@@ -51,7 +51,8 @@ profile unasked:
   Amazon Music, Pandora, Qobuz and Yandex Music. Regular YouTube and other tabs
   are not shared.
 - **Local audio files** (`.mp3`, `.flac`, `.opus` and similar) in any player,
-  including Omaview and mpv.
+  including Omaview, mpv and cliamp. cliamp's radio and other streams are asked
+  about first.
 - **Music apps**: Spotify, Rhythmbox, Strawberry, Elisa, Lollypop, Amberol,
   Audacious, cmus, MPD, ncspot, Cider, Feishin, Supersonic and similar.
 
@@ -100,10 +101,11 @@ omarchy bar set io.github.dfrost90.discord-music ignore '["Spotify"]' --json
 - The helper connects only to Discord's socket in your private runtime
   directory (`$XDG_RUNTIME_DIR`), and only after checking that the socket and
   the program behind it belong to your own account.
-- Covers: when a player gives a cover on a known public host (Spotify, Apple,
-  YouTube and similar), or reports a YouTube video's address, Discord loads the
-  image itself (for YouTube, the thumbnail at `i.ytimg.com`). Cover links to any
-  other host, such as your own music server, are never sent, since they can
+- Covers: when a player gives a cover link in the known public form of a music
+  service (Spotify, Apple, Deezer and similar), or reports a YouTube video's
+  address, Discord loads the image itself (for YouTube, the thumbnail at
+  `i.ytimg.com`). Any other cover link, such as one from your own music server or
+  with anything added after the image's address, is never sent, since it can
   contain a login. The plugin makes no request of its own. Songs without one show the "Music"
   app icon.
 

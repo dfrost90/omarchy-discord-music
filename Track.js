@@ -1,17 +1,52 @@
 .pragma library
 
 var MUSIC_APP = /\b(spotify|spotify[-_]player|ncspot|rhythmbox|strawberry|elisa|lollypop|amberol|tauon|clementine|quod ?libet|quodlibet|audacious|deadbeef|cmus|music player daemon|mpd|musikcube|kew|termusic|cider|tidal-hi-fi|feishin|sonixd|supersonic|sublime music|gapless|g4music|harmonoid|museeks|nuclear|plexamp|euphonica|youtube music|pear desktop)\b/
-var AUDIO_FILE = /^file:\/\/.*\.(?:mp3|flac|ogg|oga|opus|m4a|aac|wav|wv|ape|alac|aiff?|dsf|mka)$/i
-var VIDEO_FILE = /^file:\/\/.*\.(?:mp4|m4v|mkv|webm|avi|mov|wmv|flv|mpe?g|ts|m2ts|3gp|ogv)$/i
-var MUSIC_SITE = /^https:\/\/(?:[a-z0-9-]+\.)*(?:music\.youtube\.com|open\.spotify\.com|soundcloud\.com|music\.apple\.com|tidal\.com|deezer\.com|bandcamp\.com|music\.amazon\.(?:com|com?\.[a-z]{2}|[a-z]{2})|pandora\.com|music\.yandex\.[a-z]+|qobuz\.com)(?:[/?#:]|$)/
+// A file:// address, or a plain path as cliamp reports.
+var AUDIO_FILE = /^(?:file:\/)?\/.*\.(?:mp3|flac|ogg|oga|opus|m4a|aac|wav|wv|ape|alac|aiff?|dsf|mka)$/i
+var VIDEO_FILE = /^(?:file:\/)?\/.*\.(?:mp4|m4v|mkv|webm|avi|mov|wmv|flv|mpe?g|ts|m2ts|3gp|ogv)$/i
+// Compared with the address's whole host name. Artists have their own bandcamp.com
+// subdomain, so isMusic allows one there.
+var MUSIC_HOSTS = ["music.youtube.com", "open.spotify.com",
+  "soundcloud.com", "www.soundcloud.com", "m.soundcloud.com",
+  "music.apple.com", "classical.music.apple.com",
+  "tidal.com", "www.tidal.com", "listen.tidal.com", "deezer.com", "www.deezer.com",
+  "bandcamp.com", "pandora.com", "www.pandora.com",
+  "qobuz.com", "www.qobuz.com", "play.qobuz.com", "open.qobuz.com",
+  "music.yandex.ru", "music.yandex.com", "music.yandex.by", "music.yandex.kz", "music.yandex.uz",
+  "music.amazon.com", "music.amazon.co.uk", "music.amazon.de", "music.amazon.fr", "music.amazon.it",
+  "music.amazon.es", "music.amazon.ca", "music.amazon.co.jp", "music.amazon.in", "music.amazon.com.au",
+  "music.amazon.com.br", "music.amazon.com.mx"]
 
-// Public cover hosts. A player for a self-hosted server can put a login token in
-// its cover link, which Discord would show to others, so no other host is sent.
-var COVER_HOST = /^https:\/\/(?:i\.ytimg\.com|(?:yt3|lh3)\.googleusercontent\.com|i\.scdn\.co|(?:[a-z0-9-]+\.)+(?:spotifycdn\.com|mzstatic\.com|sndcdn\.com|dzcdn\.net|bcbits\.com)|resources\.tidal\.com|m\.media-amazon\.com|static\.qobuz\.com)\//
+// The complete public form of each service's cover links. A link can carry a login
+// or a signature, which Discord would show to others, so anything else, including
+// any query or fragment, is not sent.
+var COVERS = [
+  /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/[a-z0-9]+\.jpg$/,
+  /^https:\/\/(?:i\.scdn\.co|image-cdn-[a-z]{2}\.spotifycdn\.com)\/image\/[0-9a-f]+$/,
+  /^https:\/\/is[0-9](?:-ssl)?\.mzstatic\.com\/image\/thumb(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\.(?:jpg|png|webp)$/,
+  /^https:\/\/i[0-9]\.sndcdn\.com\/artworks-[A-Za-z0-9-]+\.(?:jpg|png)$/,
+  /^https:\/\/(?:e-cdns-images|cdns-images|cdn-images)\.dzcdn\.net\/images\/cover\/[0-9a-f]+\/[0-9x-]+\.jpg$/,
+  /^https:\/\/f[0-9]\.bcbits\.com\/img\/a[0-9]+_[0-9]+\.(?:jpg|png)$/,
+  /^https:\/\/resources\.tidal\.com\/images(?:\/[0-9a-f]+){5}\/[0-9]+x[0-9]+\.jpg$/,
+  /^https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9+_-]+(?:\._[A-Za-z0-9,_]+_)?\.jpg$/,
+  /^https:\/\/static\.qobuz\.com\/images\/covers\/[a-z0-9]{2}\/[a-z0-9]{2}\/[a-z0-9]+_[0-9a-z]+\.jpg$/
+]
 
 function pageUrl(player) {
   var meta = player.metadata || {}
   return String(meta["xesam:url"] || "")
+}
+
+// Host name of an https address, lowercased, or "" if it has anything but a plain
+// name there: a login, a port, or characters that addresses are parsed around.
+function hostOf(url) {
+  var m = /^https:\/\/([^\/?#]*)/i.exec(url)
+  return m && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(m[1]) ? m[1].toLowerCase() : ""
+}
+
+function isMusicSite(url) {
+  var host = hostOf(url)
+  return MUSIC_HOSTS.indexOf(host) >= 0 || /^[a-z0-9-]+\.bandcamp\.com$/.test(host)
 }
 
 // Default rule: share only playback that is clearly music, so nothing else
@@ -21,7 +56,7 @@ function pageUrl(player) {
 // video players, unknown apps) is skipped until the user allows that player.
 function isMusic(player) {
   var url = pageUrl(player)
-  if (MUSIC_SITE.test(url) || AUDIO_FILE.test(url)) return true
+  if (isMusicSite(url) || AUDIO_FILE.test(url)) return true
   var name = (String(player.identity || "") + " " + String(player.desktopEntry || "")).toLowerCase()
   return MUSIC_APP.test(name) && !VIDEO_FILE.test(url)
 }
@@ -95,10 +130,10 @@ function youtubeThumb(url) {
   return m ? "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg" : ""
 }
 
-// Cover the player gives if it's on a public host, else a YouTube thumbnail or "".
+// Cover the player gives if it's a known public one, else a YouTube thumbnail or "".
 function coverUrl(player) {
   var art = String(player.trackArtUrl || "")
-  return COVER_HOST.test(art) ? art : youtubeThumb(pageUrl(player))
+  return COVERS.some(function(form) { return form.test(art) }) ? art : youtubeThumb(pageUrl(player))
 }
 
 // What the helper sends to Discord, or null to clear. `now` in ms.
