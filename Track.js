@@ -165,7 +165,7 @@ function sources(players, only, ignored, allowed, windows) {
     var ready = playing && shared(player, only, ignored, allowed, windows)
     // Of several with one name, show one that can be shared, or else one that plays.
     if (at >= 0 && (rows[at].ready || !(ready || (playing && !rows[at].playing)))) return
-    var row = { name: String(player.identity), title: songLine(player.trackTitle, player.trackArtist),
+    var row = { name: String(player.identity), title: songLine(player.trackTitle, ""),
       bus: String(player.dbusName || ""), entry: String(player.desktopEntry || ""), playing: playing, ready: ready, music: isMusic(player, windows),
       waiting: playing && musicWindows(player, windows).length > 0 && !isMusic(player, windows),
       choice: choice(player, only, ignored, allowed) }

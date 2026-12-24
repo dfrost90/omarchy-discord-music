@@ -116,13 +116,12 @@ BarWidget {
     return strings.t(choice === "all" ? "panel.aboutAll" : choice === "never" ? "panel.aboutNever" : "panel.aboutMusic")
   }
 
-  // Said only when it needs explaining: paused players are dimmed, the shared one is
-  // marked, and one that can be shared shows its song. With nothing shared, the header
-  // already says why.
+  // Said only when it needs explaining: what's paused or an ad is dimmed, and the shared one
+  // is marked. With nothing shared, the header already says why.
   function stateOf(source) {
     return source.choice === "never" ? strings.t("panel.never")
-      : !source.playing || source.ready || !root.live ? ""
-      : strings.t(source.waiting ? "panel.noTitle" : "panel.notMusic")
+      : !source.playing || source.ready || source.waiting || !root.live ? ""
+      : strings.t("panel.notMusic")
   }
 
   // The player's own app icon, or "". Looked up by name first: a browser started from
@@ -378,7 +377,7 @@ BarWidget {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 width: Style.space(20)
                 height: width
-                opacity: labels.opacity
+                opacity: title.opacity
                 Image {
                   id: appImage
                   anchors.fill: parent
@@ -392,28 +391,23 @@ BarWidget {
                   anchors.centerIn: parent
                   text: root.choiceIcon("music")
                 }
+                HoverHandler { id: iconHover }
+                PanelToolTip {
+                  visible: iconHover.hovered
+                  text: Track.shortName(row.source.name)
+                }
               }
 
-              Column {
-                id: labels
+              PanelText { // the app's name is in its icon's tooltip
+                id: title
                 anchors {
                   left: appIcon.right; leftMargin: Style.space(12)
                   right: row.open ? choices.left : stateText.left; rightMargin: Style.space(8)
                   verticalCenter: parent.verticalCenter
                 }
-                opacity: (row.source.playing && row.source.choice !== "never") || row.pointed ? 1 : 0.5
-                PanelText {
-                  width: parent.width
-                  color: row.offered && row.pointed && row.cursor < 0 ? Commons.Color.accent : Commons.Color.popups.text
-                  text: Track.shortName(row.source.name)
-                }
-                PanelText { // songs to pick from; the shared one is in the header
-                  visible: row.source.playing === true && !row.current && text !== ""
-                  width: parent.width
-                  opacity: 0.6
-                  font.pixelSize: Style.font.caption
-                  text: row.source.title || ""
-                }
+                opacity: (row.source.playing && !(row.source.waiting && !row.source.ready) && row.source.choice !== "never") || row.pointed ? 1 : 0.5
+                color: row.offered && row.pointed && row.cursor < 0 ? Commons.Color.accent : Commons.Color.popups.text
+                text: row.source.title || Track.shortName(row.source.name)
               }
 
               PanelText {

@@ -10,7 +10,6 @@
   "panel.skipped": "%1 çalıyor, ancak müzik olduğu net değil",
   "panel.blocked": "%1 çalıyor, ancak “Asla” olarak ayarlı",
   "panel.waiting": "Şarkı adı bekleniyor",
-  "panel.noTitle": "Henüz ad yok",
   "panel.welcome": "Dinlediğiniz müziği Discord profilinizde göstermek için açın. Siz aksini seçmedikçe yalnızca müzik paylaşılır.",
   "tooltip.closed": "Discord çalışmıyor",
   "panel.open": "Discord’u aç",

@@ -10,7 +10,6 @@
   "panel.skipped": "%1 está tocando, mas não é claramente música",
   "panel.blocked": "%1 está tocando, mas está em “Nunca”",
   "panel.waiting": "Aguardando o título",
-  "panel.noTitle": "Ainda sem título",
   "panel.welcome": "Ative para mostrar no seu perfil do Discord a música que você ouve. Só música é compartilhada, a menos que você escolha outra opção.",
   "tooltip.closed": "O Discord não está aberto",
   "panel.open": "Abrir o Discord",

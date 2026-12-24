@@ -10,7 +10,6 @@
   "panel.skipped": "%1 odtwarza, ale to nie jest wyraźnie muzyka",
   "panel.blocked": "%1 odtwarza, ale ma ustawienie „Nigdy”",
   "panel.waiting": "Oczekiwanie na tytuł",
-  "panel.noTitle": "Brak tytułu",
   "panel.welcome": "Włącz, aby pokazywać słuchaną muzykę na profilu Discord. Udostępniana jest tylko muzyka, chyba że wybierzesz inaczej.",
   "tooltip.closed": "Discord nie jest uruchomiony",
   "panel.open": "Otwórz Discord",

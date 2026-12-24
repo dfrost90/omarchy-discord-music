@@ -12,7 +12,6 @@
   "panel.skipped": "%1 is playing, but it isn’t clearly music",
   "panel.blocked": "%1 is playing, but it’s set to Never",
   "panel.waiting": "Waiting for the song title",
-  "panel.noTitle": "No song title yet",
   "panel.welcome": "Turn this on to show the music you play on your Discord profile. Only music is shared unless you choose otherwise.",
   "tooltip.closed": "Discord isn’t running",
   "panel.open": "Open Discord",

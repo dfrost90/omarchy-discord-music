@@ -10,7 +10,6 @@
   "panel.skipped": "%1 est en lecture, mais ce n’est pas clairement de la musique",
   "panel.blocked": "%1 est en lecture, mais réglé sur « Jamais »",
   "panel.waiting": "En attente du titre",
-  "panel.noTitle": "Pas encore de titre",
   "panel.welcome": "Activez pour afficher la musique que vous écoutez sur votre profil Discord. Seule la musique est partagée, sauf si vous en décidez autrement.",
   "tooltip.closed": "Discord n’est pas lancé",
   "panel.open": "Ouvrir Discord",

@@ -27,7 +27,7 @@ Then:
 ## Use
 
 - **Click the icon** to open the panel. It shows the song sent to Discord, or why
-  there is none, and the players that are playing, with the shared one marked. Click
+  there is none, and what each player is playing, with the shared one marked. Click
   another one to share it instead. Point at one to choose what it shares:
   - **Music** (the note, and the default) shares what is [clearly music](#what-gets-shared).
   - **All** (the camera) shares everything it plays, including videos.

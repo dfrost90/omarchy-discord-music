@@ -10,7 +10,6 @@
   "panel.skipped": "%1 正在播放，但无法确定是音乐",
   "panel.blocked": "%1 正在播放，但已设为“从不”",
   "panel.waiting": "正在等待歌曲名",
-  "panel.noTitle": "暂无歌曲名",
   "panel.welcome": "开启后，你听的音乐会显示在 Discord 个人资料中。除非你另行选择，否则只分享音乐。",
   "tooltip.closed": "Discord 未运行",
   "panel.open": "打开 Discord",

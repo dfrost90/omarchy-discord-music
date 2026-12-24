@@ -10,7 +10,6 @@
   "panel.skipped": "%1 speelt, maar het is niet duidelijk muziek",
   "panel.blocked": "%1 speelt, maar staat op ‘Nooit’",
   "panel.waiting": "Wachten op de titel",
-  "panel.noTitle": "Nog geen titel",
   "panel.welcome": "Zet dit aan om de muziek die je luistert op je Discord-profiel te tonen. Alleen muziek wordt gedeeld, tenzij je anders kiest.",
   "tooltip.closed": "Discord is niet actief",
   "panel.open": "Discord openen",

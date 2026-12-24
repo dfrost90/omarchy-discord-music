@@ -10,7 +10,6 @@
   "panel.skipped": "%1 läuft, ist aber nicht eindeutig Musik",
   "panel.blocked": "%1 läuft, steht aber auf „Nie“",
   "panel.waiting": "Warten auf den Songtitel",
-  "panel.noTitle": "Noch kein Titel",
   "panel.welcome": "Schalte dies ein, um deine Musik in deinem Discord-Profil zu zeigen. Nur Musik wird geteilt, außer du wählst etwas anderes.",
   "tooltip.closed": "Discord läuft nicht",
   "panel.open": "Discord öffnen",
